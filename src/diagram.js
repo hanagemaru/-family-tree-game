@@ -125,6 +125,12 @@ export function buildDiagram(state){
  network.label=state.stage.id?.includes(':horse-stage-v5:')?null:{x:joint.x,y:joint.y-10,text:g.spouse?'夫婦':'父母の組'};
  if(g.children.length)network.junctions.push(joint);
  }else joint={x:port(parents[0].id,g),y:rowY+CARD_H/2};
+ // One parent with one child: when the cards overlap horizontally, draw a single straight vertical instead of a dog-leg.
+ if(parents.length===1&&g.children.length===1){
+  const pp=positions[parents[0].id],cp=positions[g.children[0]],lo=Math.max(pp.x,cp.x)-CARD_W/2+14,hi=Math.min(pp.x,cp.x)+CARD_W/2-14;
+  if(cp.y>pp.y&&hi>=lo){const x=Math.min(hi,Math.max(lo,(pp.x+cp.x)/2)),line={a:{x,y:pp.y+CARD_H/2},b:{x,y:cp.y-CARD_H/2}};
+   if(!Object.values(positions).some(q=>q!==pp&&q!==cp&&x>q.x-CARD_W/2&&x<q.x+CARD_W/2&&Math.min(line.b.y,q.y+CARD_H/2)-Math.max(line.a.y,q.y-CARD_H/2)>EPS)){segment(network,line.a,line.b);networks.push(network);continue;}}
+ }
  if(g.children.length){const xs=g.children.map(id=>positions[id].x),min=Math.min(joint.x,...xs),max=Math.max(joint.x,...xs);segment(network,joint,{x:joint.x,y:busY});segment(network,{x:min,y:busY},{x:max,y:busY});for(const id of g.children){const p=positions[id];segment(network,{x:p.x,y:busY},{x:p.x,y:p.y-CARD_H/2});}
  // A dot marks actual T/fork points within this one family, never geometric crossings.
  const candidates=uniquePoints([{x:joint.x,y:busY},...xs.map(x=>({x,y:busY}))]);
