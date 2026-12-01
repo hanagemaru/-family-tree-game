@@ -146,14 +146,6 @@ body.playing #game-screen #board .table-card:before,
 body.playing #game-screen #board .table-card:after{
  display:none!important;content:none!important;
 }
-body.playing #game-screen .hand-card .card-corner,
-body.playing #game-screen #board .table-card .card-corner{
- z-index:4;left:6px;top:6px;
- font-family:Impact,"Arial Narrow",system-ui,sans-serif;
- font-size:11px;font-weight:850;letter-spacing:0;
- color:var(--sport-card);
- text-shadow:none;
-}
 body.playing #game-screen .hand-card .card-sex,
 body.playing #game-screen #board .table-card .card-sex{
  top:3px;right:4px;z-index:4;
@@ -429,8 +421,9 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 
 /* Identity layer: broadcast-style type, real turf, course rails. */
 :root{
- --font-ui:"M PLUS 1","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
- --font-num:"Nunito","M PLUS 1","Hiragino Kaku Gothic ProN",sans-serif;
+ --font-ui:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+ --font-name:"M PLUS 1","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
+ --font-num:"Nunito","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
  --turf:#2d6a3a;
 }
 body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
@@ -479,23 +472,9 @@ body.playing #game-screen #board .table-card .card-name,
 body.playing #game-screen #board .table-card.horse .card-name,
 body.playing #game-screen .hand-card .card-name,
 body.playing #game-screen .hand-card.horse .card-name{
- font-family:var(--font-ui)!important;font-weight:800;letter-spacing:0;
+ font-family:var(--font-name)!important;font-weight:800;letter-spacing:0;
  background:transparent!important;color:#1C3026!important;
 }
-body.playing #game-screen .hand-card .card-corner,
-body.playing #game-screen #board .table-card .card-corner{
- left:5px;top:5px;min-width:20px;height:20px;display:grid;place-items:center;
- font-family:var(--font-num);font-size:13px;font-weight:900;line-height:1;
- background:#fff;color:#111;border:1px solid #11111188;border-radius:2px;
-}
-.card-corner[data-gate="1"]{background:#fff;color:#111}
-.card-corner[data-gate="2"]{background:#1a1a1a!important;color:#fff!important}
-.card-corner[data-gate="3"]{background:#d6352b!important;color:#fff!important}
-.card-corner[data-gate="4"]{background:#2d6fd1!important;color:#fff!important}
-.card-corner[data-gate="5"]{background:#f2d21b!important;color:#111!important}
-.card-corner[data-gate="6"]{background:#2b9a48!important;color:#fff!important}
-.card-corner[data-gate="7"]{background:#ee8a1c!important;color:#111!important}
-.card-corner[data-gate="8"]{background:#f06fa5!important;color:#111!important}
 /* Telop: translucent white bands, light type with a dark outline-shadow. */
 body.playing #game-screen .game-heading,
 body.playing #game-screen .stats{
@@ -521,3 +500,13 @@ body.playing #game-screen .stats small,body.playing #game-screen .stats{color:#E
 body.playing #game-screen #score-timer{color:#EEE9A6;font-size:24px}
 body.playing #game-screen #penalty-count{color:#B4DDF4}
 body.playing #game-screen #placed-count{color:#fff;font-size:20px}
+
+/* Silhouette color follows the horse's coat; unknown coats keep the sex color. */
+.coat-bay{--coat:#8a5632}.coat-dark-bay{--coat:#4b3426}.coat-blue-bay{--coat:#2f2b2c}.coat-black{--coat:#1c1c22}
+.coat-chestnut{--coat:#b8672b}.coat-dark-chestnut{--coat:#74401f}.coat-grey{--coat:#aab2b8}.coat-white{--coat:#f4f4f1}
+body.playing #game-screen .hand-card .card-art svg,
+body.playing #game-screen #board .table-card .card-art svg,
+body.playing #game-screen .hand-card.horse .card-art svg,
+body.playing #game-screen #board .table-card.horse .card-art svg,
+#drag-ghost .card-art svg{fill:var(--coat,var(--sport-card))!important}
+.coat-grey .card-art svg,.coat-white .card-art svg{stroke:#68737b;stroke-width:1.4}
