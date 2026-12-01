@@ -26,7 +26,7 @@ test('home is a minimal start menu without decorative horse cards or duplicated 
  assert.ok(built.includes("'home-screen.css'"));
  const css=readFileSync(new URL('../home-screen.css',import.meta.url),'utf8');
  assert.match(css,/body:not\(\.playing\)/);
- assert.match(css,/#F48B5B/);
+ assert.match(css,/#F2C14E/);
 });
 test('difficulty selection updates compact text, remains accessible, and starts v6 unchanged',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
