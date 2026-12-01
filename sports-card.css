@@ -429,7 +429,8 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 
 /* Identity layer: broadcast-style type, real turf, course rails. */
 :root{
- --font-ui:"M PLUS 1p","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+ --font-ui:"M PLUS 1","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+ --font-num:"Nunito","M PLUS 1","Hiragino Kaku Gothic ProN",sans-serif;
  --turf:#2d6a3a;
 }
 body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
@@ -479,13 +480,12 @@ body.playing #game-screen #board .table-card.horse .card-name,
 body.playing #game-screen .hand-card .card-name,
 body.playing #game-screen .hand-card.horse .card-name{
  font-family:var(--font-ui)!important;font-weight:800;letter-spacing:0;
- background:linear-gradient(180deg,#3a423d,#262d29)!important;color:#fff!important;
- border-top:2px solid var(--sport-card);border-radius:0 0 3px 3px;
+ background:transparent!important;color:#1C3026!important;
 }
 body.playing #game-screen .hand-card .card-corner,
 body.playing #game-screen #board .table-card .card-corner{
  left:5px;top:5px;min-width:20px;height:20px;display:grid;place-items:center;
- font-family:var(--font-ui);font-size:12px;font-weight:800;line-height:1;
+ font-family:var(--font-num);font-size:13px;font-weight:900;line-height:1;
  background:#fff;color:#111;border:1px solid #11111188;border-radius:2px;
 }
 .card-corner[data-gate="1"]{background:#fff;color:#111}
@@ -496,14 +496,28 @@ body.playing #game-screen #board .table-card .card-corner{
 .card-corner[data-gate="6"]{background:#2b9a48!important;color:#fff!important}
 .card-corner[data-gate="7"]{background:#ee8a1c!important;color:#111!important}
 .card-corner[data-gate="8"]{background:#f06fa5!important;color:#111!important}
-body.playing #game-screen .game-heading{background:linear-gradient(180deg,#303733,#232925);border-bottom:1px solid #00000066}
+/* Telop: translucent white bands, light type with a dark outline-shadow. */
+body.playing #game-screen .game-heading,
+body.playing #game-screen .stats{
+ background-color:#1d3027;
+ background-image:linear-gradient(180deg,#ffffff2b,#ffffff14);
+}
+body.playing #game-screen .game-heading{border-bottom:1px solid #ffffff22}
 body.playing #game-screen .game-heading h1,
 body:not(.playing) .app-header .brand>span:last-child{
  background:linear-gradient(90deg,#1c4a96,#3f7ed0);color:#fff;
  padding:3px 22px 3px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);
- text-shadow:0 1px 2px #0008;
+ text-shadow:1px 1px 0 #0a2150,-1px -1px 0 #0a2150,1px -1px 0 #0a2150,-1px 1px 0 #0a2150,0 2px 3px #000a;
 }
-body.playing #game-screen .stats{background:linear-gradient(180deg,#232925,#1b201d)}
-body.playing #game-screen #score-timer{color:#EEE9A6}
-body.playing #game-screen .stats>span:nth-child(2) b#penalty-count{color:#A9D8F2}
-body.playing #game-screen #placed-count{color:#fff}
+body.playing #game-screen .stats b,
+body.playing #game-screen #placed-count,
+body.playing #game-screen .hand-card .card-birth-year,
+body.playing #game-screen #board .table-card .card-birth-year{font-family:var(--font-num);font-weight:900}
+body.playing #game-screen .stats b{
+ letter-spacing:.01em;
+ text-shadow:1.5px 1.5px 0 #0c2417,-1px -1px 0 #0c2417,1px -1px 0 #0c2417,-1px 1px 0 #0c2417,0 3px 4px #000a;
+}
+body.playing #game-screen .stats small,body.playing #game-screen .stats{color:#E3EEE6;text-shadow:0 1px 2px #000a}
+body.playing #game-screen #score-timer{color:#EEE9A6;font-size:24px}
+body.playing #game-screen #penalty-count{color:#B4DDF4}
+body.playing #game-screen #placed-count{color:#fff;font-size:20px}
