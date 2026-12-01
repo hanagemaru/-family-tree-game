@@ -5,15 +5,15 @@
  * Main gameplay only; the historical and horse stages share these controls.
  */
 body.playing #game-screen {
- --sport-ink:#172C41;
- --sport-ink-soft:#39536A;
+ --sport-ink:#1E3328;
+ --sport-ink-soft:#3F574B;
  --sport-paper:#F6F8F9;
- --sport-accent:#E77848;
+ --sport-accent:#E0AE3A;
  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
 }
 body.playing #game-screen .game-heading {
- background:#172A3D;
- border-bottom:1px solid #304459;
+ background:#1D3027;
+ border-bottom:1px solid #35493F;
  padding:8px 16px 6px;
  flex-basis:50px;
 }
@@ -24,11 +24,11 @@ body.playing #game-screen .game-heading h1 {
 }
 body.playing #game-screen #menu-button {
  border:1px solid #54687B;border-radius:9px;
- background:#213A51;color:#F3F6F8;
+ background:#284134;color:#F3F6F8;
  height:36px;width:36px;min-height:36px;
 }
 body.playing #game-screen .stats {
- background:#172A3D;flex-basis:29px;
+ background:#1D3027;flex-basis:29px;
  padding:0 17px 5px;color:#CAD8E3;
  font-size:12px;font-weight:700;
 }
@@ -38,11 +38,11 @@ body.playing #game-screen .stats b {
 }
 body.playing #game-screen .stats>span:nth-child(2) b{color:#FFAE8F}
 body.playing #game-screen .progress{
- flex-basis:4px;height:4px;background:#304A60;
+ flex-basis:4px;height:4px;background:#364E42;
 }
-body.playing #game-screen #progress-fill{background:#F48B5B}
+body.playing #game-screen #progress-fill{background:#F2C14E}
 body.playing #game-screen .play-layout{
- background:#273C52;
+ background:#2D4338;
  box-shadow:none;
 }
 body.playing #game-screen .play-layout:before {
@@ -74,8 +74,8 @@ body.playing #game-screen #board .board-tools .text-button{
 body.playing #game-screen .hand-section{
  width:100%;max-width:730px;
  padding:8px 14px max(9px,env(safe-area-inset-bottom));
- background:linear-gradient(180deg,#172B41,#152639);
- border-top:3px solid #F48B5B;
+ background:linear-gradient(180deg,#1E3328,#1B2D24);
+ border-top:3px solid #F2C14E;
  isolation:isolate;
 }
 body.playing #game-screen .hand-track{gap:5px}
@@ -85,7 +85,7 @@ body.playing #game-screen .stock-cards{width:38px;height:58px;filter:none}
 body.playing #game-screen .stock-sheet{
  width:36px;height:53px;border:2px solid #6D90AA;
  border-radius:5px;
- background:#31516A;
+ background:#395647;
  box-shadow:none;
 }
 body.playing #game-screen .stock-top:before{
@@ -106,11 +106,11 @@ body.playing #game-screen #board .table-card,
 #drag-ghost {
  --sport-card:#59758B;
  --sport-pale:#D8E5EE;
- --sport-shadow:#2E465B;
+ --sport-shadow:#344A3F;
 }
 body.playing #game-screen .hand-card.sex-male,
 body.playing #game-screen #board .table-card.sex-male,
-#drag-ghost.sex-male{--sport-card:#2E68AE;--sport-pale:#CBE0F3;--sport-shadow:#244E7D}
+#drag-ghost.sex-male{--sport-card:#2E68AE;--sport-pale:#CBE0F3;--sport-shadow:#34614A}
 body.playing #game-screen .hand-card.sex-female,
 body.playing #game-screen #board .table-card.sex-female,
 #drag-ghost.sex-female{--sport-card:#B45276;--sport-pale:#F0D7E2;--sport-shadow:#85465C}
@@ -198,7 +198,7 @@ body.playing #game-screen #board .table-card.horse .card-name{
  border-top:2px solid var(--sport-card);
  background:transparent!important;
  box-shadow:none!important;
- color:#15283D!important;text-shadow:none!important;
+ color:#1C3026!important;text-shadow:none!important;
  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif!important;
  font-size:11px;font-weight:850;line-height:1.19;
  letter-spacing:-.06em;word-break:normal;overflow-wrap:anywhere;
@@ -259,8 +259,8 @@ body.playing #game-screen #hint-button.card-hint-button{
  position:absolute;z-index:20;
  display:flex;align-items:center;justify-content:center;gap:4px;
  width:92px;min-width:92px;height:44px;min-height:44px;
- padding:6px 11px;border:2px solid #1B3348;border-radius:9px;
- background:#F8D777;color:#172D3E;
+ padding:6px 11px;border:2px solid #22392E;border-radius:9px;
+ background:#F8D777;color:#1D3127;
  font-size:12px;font-weight:850;white-space:nowrap;
  box-shadow:0 3px 0 #A68737,0 7px 13px #0A20365E;
  touch-action:manipulation;
@@ -271,7 +271,7 @@ body.playing #game-screen #hint-button.card-hint-button svg{
 body.playing #game-screen #hint-button.card-hint-button::after{
  content:"";position:absolute;right:22px;bottom:-7px;
  width:10px;height:10px;background:#F8D777;
- border-right:2px solid #1B3348;border-bottom:2px solid #1B3348;
+ border-right:2px solid #22392E;border-bottom:2px solid #22392E;
  transform:rotate(45deg);pointer-events:none;
 }
 body.playing #game-screen #hint-button.card-hint-button:active{
@@ -284,7 +284,7 @@ body.playing #game-screen .hand-section .hint-box{
  margin:0;padding:11px 14px;
  border:1px solid #A4B6C4;border-left:5px solid #E4A747;
  border-radius:8px;
- background:#F6F8F9;color:#1C3349;
+ background:#F6F8F9;color:#233A2E;
  box-shadow:0 5px 16px #122C3F65;
  font-size:12px;line-height:1.65;
 }
@@ -294,7 +294,7 @@ body.playing #game-screen .hand-section .hint-box small{
 /* Directional slot feedback remains functional without glitter/glow. */
 body.playing #game-screen #board #drag-preview{
  border-color:#BBD9E5;background:#2A4B61A8;
- box-shadow:0 1px 0 #132B3A;color:#F2F6F8;
+ box-shadow:0 1px 0 #1A2D23;color:#F2F6F8;
 }
 body.playing #game-screen #board #drag-preview.over-slot{
  border-color:#FAD77C;background:#405A67;
@@ -302,10 +302,10 @@ body.playing #game-screen #board #drag-preview.over-slot{
 }
 body.playing #game-screen #board #drag-preview.armed{
  border-color:#D5FFAA;background:#E0F5C7;
- color:#193648;box-shadow:0 0 0 2px #80B98E;
+ color:#21392D;box-shadow:0 0 0 2px #80B98E;
 }
 body.playing #game-screen .status{
- background:#1B344C;border:1px solid #6C859A;color:#F4F8FA;
+ background:#233C2F;border:1px solid #6C859A;color:#F4F8FA;
  box-shadow:0 5px 14px #15293C77;
 }
 body.playing .placement-dialog .relation-choice,
@@ -326,12 +326,12 @@ body.playing #game-screen .button {
 /* Dialogs also use the sport UI; neutral panels, not parchment or gold. */
 body.playing dialog.placement-dialog{
  border:1px solid #AFC4D3;border-radius:14px;
- background:#F1F5F7;color:#1B3248;
+ background:#F1F5F7;color:#22392E;
  box-shadow:0 16px 36px #1425386E;
 }
 body.playing dialog.placement-dialog .relation-choice{
  background:#FFFFFF;border:2px solid #B4C7D5;
- border-radius:10px;color:#203B54;
+ border-radius:10px;color:#284335;
  box-shadow:0 3px 0 #91A6B64D;
  font-weight:800;
 }
@@ -342,13 +342,13 @@ body.playing dialog.placement-dialog .relation-choice:active{
 }
 body.playing dialog.placement-dialog .relation-choice small{color:#577084}
 body.playing dialog.placement-dialog #modal-close{
- background:#DDE6EC;color:#253B4E;border-radius:8px;
+ background:#DDE6EC;color:#2B3F35;border-radius:8px;
 }
 
 /* Carry the same identity to the stage-selection screen, without turning the
    landing page into a full-bleed illustration or a splash advertisement. */
 :root{
- --green:#28649A;--gold:#C57748;--ink:#1B3448;
+ --green:#28649A;--gold:#C57748;--ink:#22392E;
  --muted:#61758A;--line:#D8E1E7;--paper:#F3F6F8;
 }
 body:not(.playing) .brand .brand-mark{
@@ -356,11 +356,11 @@ body:not(.playing) .brand .brand-mark{
 }
 body:not(.playing) .brand>span{
  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
- font-weight:850;letter-spacing:-.03em;color:#20384B;
+ font-weight:850;letter-spacing:-.03em;color:#263C31;
 }
 #home-screen .intro h1{
  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
- font-weight:850;letter-spacing:-.04em;color:#1B3448;
+ font-weight:850;letter-spacing:-.04em;color:#22392E;
 }
 #home-screen .stage-card{
  border:1px solid #D2DEE7;border-bottom:3px solid #A5BACA;
@@ -383,7 +383,7 @@ body:not(.playing) .brand>span{
 }
 #home-screen .stage-card .button{
  background:#285F93;border-radius:8px;
- font-weight:750;box-shadow:0 2px 0 #173F69;
+ font-weight:750;box-shadow:0 2px 0 #26503B;
 }
 #home-screen .stage-card .tag{
  background:#E7EEF4;color:#396B93;border-radius:4px;font-weight:750;
@@ -420,43 +420,50 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 #drag-ghost.horse .card-art .card-birth-year{
  position:absolute!important;bottom:3px!important;right:3px!important;
  display:block!important;z-index:4!important;
- background:#F8FAF9F2!important;color:#172C41!important;
+ background:#F8FAF9F2!important;color:#1E3328!important;
  padding:2px 3px!important;border-radius:3px!important;
  font:700 10px/1.1 -apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif!important;
  white-space:nowrap!important;letter-spacing:0!important;
  box-shadow:0 1px 2px #172C4140!important;
 }
 
-/* Identity layer: type, turf board, unified marks. */
+/* Identity layer: broadcast-style type, real turf, course rails. */
 :root{
- --font-display:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;
  --font-ui:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
- --font-num:"Barlow Condensed","Hiragino Sans",sans-serif;
+ --turf:#2d6a3a;
 }
 body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
-body.playing #game-screen .game-heading h1{
- font-family:var(--font-display);font-weight:400;font-size:16px;letter-spacing:.06em;
+/* Race-broadcast telop: heavy gothic, slightly slanted. */
+body.playing #game-screen .game-heading h1,
+body:not(.playing) .app-header .brand>span:last-child{
+ font-family:var(--font-ui);font-weight:900;letter-spacing:0;display:inline-block;transform:skewX(-7deg);
 }
-body.playing #game-screen .stats b,body.playing #game-screen .stats .time{
- font-family:var(--font-num);font-weight:700;font-size:22px;letter-spacing:.01em;font-variant-numeric:tabular-nums;
-}
-/* Turf: mown stripes with a soft vignette. */
+body.playing #game-screen .game-heading h1{font-size:17px}
+body.playing #game-screen .stats b{font-family:var(--font-ui);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:0}
+/* Turf: even short grass with fine blades and soft uneven patches; no stripes. */
 body.playing #game-screen .play-layout{
- background:
-  radial-gradient(ellipse at 50% 35%,#ffffff12 0%,transparent 60%),
-  repeating-linear-gradient(90deg,#33743f 0 52px,#296235 52px 104px);
- box-shadow:inset 0 0 70px #05160c88;
+ background-color:var(--turf);
+ background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .25 0 0 0 0 .1 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23m)'/%3E%3C/svg%3E"),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .95 0 0 0 0 .6 0 0 0 1.4 -.62'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+ box-shadow:inset 0 0 60px #04140a99;
 }
 body.playing #game-screen .play-layout:before{background:none}
-body.playing #game-screen .board-paper{
- opacity:.5;
- background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23ffffff' opacity='.10' filter='url(%23n)' d='M0 0h80v80H0z'/%3E%3C/svg%3E");
- background-size:90px;
+body.playing #game-screen .board-paper{opacity:0;background:none}
+/* White rails along the top and bottom of the turf. */
+body.playing #game-screen .play-layout:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+ background:
+  linear-gradient(#f4f8f2,#f4f8f2) top/100% 3px no-repeat,
+  linear-gradient(#f4f8f2,#f4f8f2) bottom/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,#f4f8f2 0 3px,transparent 3px 44px) top 3px left 12px/100% 7px no-repeat,
+  repeating-linear-gradient(90deg,#f4f8f2 0 3px,transparent 3px 44px) bottom 3px left 12px/100% 7px no-repeat;
 }
-/* Lines read like white course rails on turf. */
+/* Lines: white with a dark green outline so they stay visible on turf. */
 body.playing #game-screen #edges path,
 body.playing #game-screen #edges .spouse,
-body.playing #game-screen #edges .sibling{stroke:#F4F8F2;stroke-width:2.2}
+body.playing #game-screen #edges .sibling{stroke:#F6FAF4;stroke-width:2.4}
+body.playing #game-screen #edges .family-wire{filter:drop-shadow(0 0 1.5px #06220f) drop-shadow(0 0 1px #06220f)}
 body.playing #game-screen #edges .family-network.focused .family-wire{stroke:#FFE08A;stroke-width:3}
-body.playing #game-screen #edges .connection-dot{fill:#FFE08A;stroke:#1d4a2b;stroke-width:1.2}
-body.playing #game-screen #edges text{fill:#F4F8F2;font-family:var(--font-ui);font-weight:700}
+body.playing #game-screen #edges .connection-dot{fill:#FFE08A;stroke:#0d3a1c;stroke-width:1.4}
+body.playing #game-screen #edges text{fill:#F6FAF4;font-family:var(--font-ui);font-weight:900;paint-order:stroke;stroke:#0d3a1c;stroke-width:3px}
