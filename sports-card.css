@@ -22,11 +22,6 @@ body.playing #game-screen .game-heading h1 {
  font-family:inherit;font-size:16px;font-weight:850;
  letter-spacing:-.035em;
 }
-body.playing #game-screen .game-heading:before{
- content:"";height:26px;width:5px;flex:0 0 5px;
- margin-right:7px;background:#F48B5B;
- transform:skewX(-12deg);
-}
 body.playing #game-screen #menu-button {
  border:1px solid #54687B;border-radius:9px;
  background:#213A51;color:#F3F6F8;
@@ -431,3 +426,37 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
  white-space:nowrap!important;letter-spacing:0!important;
  box-shadow:0 1px 2px #172C4140!important;
 }
+
+/* Identity layer: type, turf board, unified marks. */
+:root{
+ --font-display:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;
+ --font-ui:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+ --font-num:"Barlow Condensed","Hiragino Sans",sans-serif;
+}
+body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
+body.playing #game-screen .game-heading h1{
+ font-family:var(--font-display);font-weight:400;font-size:16px;letter-spacing:.06em;
+}
+body.playing #game-screen .stats b,body.playing #game-screen .stats .time{
+ font-family:var(--font-num);font-weight:700;font-size:22px;letter-spacing:.01em;font-variant-numeric:tabular-nums;
+}
+/* Turf: mown stripes with a soft vignette. */
+body.playing #game-screen .play-layout{
+ background:
+  radial-gradient(ellipse at 50% 35%,#ffffff12 0%,transparent 60%),
+  repeating-linear-gradient(90deg,#33743f 0 52px,#296235 52px 104px);
+ box-shadow:inset 0 0 70px #05160c88;
+}
+body.playing #game-screen .play-layout:before{background:none}
+body.playing #game-screen .board-paper{
+ opacity:.5;
+ background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23ffffff' opacity='.10' filter='url(%23n)' d='M0 0h80v80H0z'/%3E%3C/svg%3E");
+ background-size:90px;
+}
+/* Lines read like white course rails on turf. */
+body.playing #game-screen #edges path,
+body.playing #game-screen #edges .spouse,
+body.playing #game-screen #edges .sibling{stroke:#F4F8F2;stroke-width:2.2}
+body.playing #game-screen #edges .family-network.focused .family-wire{stroke:#FFE08A;stroke-width:3}
+body.playing #game-screen #edges .connection-dot{fill:#FFE08A;stroke:#1d4a2b;stroke-width:1.2}
+body.playing #game-screen #edges text{fill:#F4F8F2;font-family:var(--font-ui);font-weight:700}
