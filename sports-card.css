@@ -429,17 +429,17 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 
 /* Identity layer: broadcast-style type, real turf, course rails. */
 :root{
- --font-ui:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+ --font-ui:"M PLUS 1p","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
  --turf:#2d6a3a;
 }
 body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
-/* Race-broadcast telop: heavy gothic, slightly slanted. */
+/* Race-broadcast telop: heavy gothic. */
 body.playing #game-screen .game-heading h1,
 body:not(.playing) .app-header .brand>span:last-child{
- font-family:var(--font-ui);font-weight:900;letter-spacing:0;display:inline-block;transform:skewX(-7deg);
+ font-family:var(--font-ui);font-weight:800;letter-spacing:0;
 }
 body.playing #game-screen .game-heading h1{font-size:17px}
-body.playing #game-screen .stats b{font-family:var(--font-ui);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:0}
+body.playing #game-screen .stats b{font-family:var(--font-ui);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
 /* Turf: even short grass with fine blades and soft uneven patches; no stripes. */
 body.playing #game-screen .play-layout{
  background-color:var(--turf);
@@ -466,4 +466,8 @@ body.playing #game-screen #edges .sibling{stroke:#F6FAF4;stroke-width:2.4}
 body.playing #game-screen #edges .family-wire{filter:drop-shadow(0 0 1.5px #06220f) drop-shadow(0 0 1px #06220f)}
 body.playing #game-screen #edges .family-network.focused .family-wire{stroke:#FFE08A;stroke-width:3}
 body.playing #game-screen #edges .connection-dot{fill:#FFE08A;stroke:#0d3a1c;stroke-width:1.4}
-body.playing #game-screen #edges text{fill:#F6FAF4;font-family:var(--font-ui);font-weight:900;paint-order:stroke;stroke:#0d3a1c;stroke-width:3px}
+body.playing #game-screen #edges text{fill:#F6FAF4;font-family:var(--font-ui);font-weight:800;paint-order:stroke;stroke:#0d3a1c;stroke-width:3px}
+body.playing #game-screen .card-name,
+body.playing #game-screen #board .table-card .card-name,
+body.playing #game-screen #board .table-card.horse .card-name,
+body.playing #game-screen .hand-card .card-name{font-family:var(--font-ui);font-weight:800}
