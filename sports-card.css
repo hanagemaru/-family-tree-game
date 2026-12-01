@@ -423,7 +423,7 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 :root{
  --font-ui:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
  --font-name:"M PLUS 1","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
- --font-num:"Nunito","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
+ --font-num:"Jost","Futura","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
  --turf:#2d6a3a;
 }
 body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
@@ -491,7 +491,7 @@ body:not(.playing) .app-header .brand>span:last-child{
 body.playing #game-screen .stats b,
 body.playing #game-screen #placed-count,
 body.playing #game-screen .hand-card .card-birth-year,
-body.playing #game-screen #board .table-card .card-birth-year{font-family:var(--font-num);font-weight:900}
+body.playing #game-screen #board .table-card .card-birth-year{font-family:var(--font-num);font-weight:700}
 body.playing #game-screen .stats b{
  letter-spacing:.01em;
  text-shadow:1.5px 1.5px 0 #0c2417,-1px -1px 0 #0c2417,1px -1px 0 #0c2417,-1px 1px 0 #0c2417,0 3px 4px #000a;
