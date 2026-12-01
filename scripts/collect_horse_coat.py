@@ -2,7 +2,7 @@
 """Freeze horse coat colors (毛色) from the infobox of Japanese Wikipedia articles.
 
 Wikidata sitelinks give the jawiki title for each horse QID; the article wikitext
-is parsed for the infobox field `毛色`. Only the eight standard Japanese coat names
+is parsed for the infobox field `色` (older articles: `毛色`). Only the eight standard Japanese coat names
 are kept. Anything else stays unknown and the card falls back to its sex color.
 Facts only are stored (not article text): QID, coat, article title, revision id.
 """
@@ -25,7 +25,7 @@ def get(url,params):
             time.sleep(2**attempt)
 
 def parse_coat(text):
-    m=re.search(r'\|\s*毛色\s*=\s*([^\n]*)',text)
+    m=re.search(r'\|\s*毛?色\s*=\s*([^\n]*)',text)
     if not m: return None
     field=re.sub(r'<ref[^>]*>.*?</ref>|<ref[^>]*/>|<[^>]+>|\{\{.*?\}\}|\[\[([^\]|]*\|)?([^\]]*)\]\]',lambda x:x.group(2) or '',m.group(1))
     found=[key for name,key in COATS if name in field]
