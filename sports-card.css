@@ -9,7 +9,7 @@ body.playing #game-screen {
  --sport-ink-soft:#3F574B;
  --sport-paper:#F6F8F9;
  --sport-accent:#E0AE3A;
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+ font-family:var(--font-ui);
 }
 body.playing #game-screen .game-heading {
  background:#1D3027;
@@ -191,7 +191,7 @@ body.playing #game-screen #board .table-card.horse .card-name{
  background:transparent!important;
  box-shadow:none!important;
  color:#1C3026!important;text-shadow:none!important;
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif!important;
+ font-family:var(--font-ui)!important;
  font-size:11px;font-weight:850;line-height:1.19;
  letter-spacing:-.06em;word-break:normal;overflow-wrap:anywhere;
  text-align:center;
@@ -347,11 +347,11 @@ body:not(.playing) .brand .brand-mark{
  border-radius:8px;background:#275D92;color:#FFFFFF;
 }
 body:not(.playing) .brand>span{
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
+ font-family:var(--font-ui);
  font-weight:850;letter-spacing:-.03em;color:#263C31;
 }
 #home-screen .intro h1{
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
+ font-family:var(--font-ui);
  font-weight:850;letter-spacing:-.04em;color:#22392E;
 }
 #home-screen .stage-card{
@@ -370,7 +370,7 @@ body:not(.playing) .brand>span{
 #home-screen .stage-art:before,
 #home-screen .stage-art:after{display:none}
 #home-screen .stage-card h3{
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
+ font-family:var(--font-ui);
  font-weight:850;letter-spacing:-.035em;
 }
 #home-screen .stage-card .button{
@@ -414,16 +414,17 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
  display:block!important;z-index:4!important;
  background:#F8FAF9F2!important;color:#1E3328!important;
  padding:2px 3px!important;border-radius:3px!important;
- font:700 10px/1.1 -apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif!important;
+ font:700 10px/1.1 var(--font-ui)!important;
  white-space:nowrap!important;letter-spacing:0!important;
  box-shadow:0 1px 2px #172C4140!important;
 }
 
 /* Identity layer: broadcast-style type, real turf, course rails. */
 :root{
- --font-ui:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+ /* Digits come from Jost (a Futura-style face loaded for digits only); everything else from Noto Sans JP. */
+ --font-ui:"Jost","Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
  --font-name:"M PLUS 1","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
- --font-num:"Jost","Futura","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
+ --font-num:var(--font-ui);
  --turf:#2d6a3a;
 }
 body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
