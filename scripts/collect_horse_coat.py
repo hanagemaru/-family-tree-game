@@ -57,6 +57,7 @@ def main():
     print(f'jawiki articles for {len(titles)}/{len(ids)} horses',flush=True)
     by_title={t:q for q,t in titles.items()}
     coats={}
+    debug_left=[6]
     items=list(by_title)
     for i in range(0,len(items),20):
         chunk=items[i:i+20]
@@ -71,7 +72,11 @@ def main():
             origin=norm.get(redirect.get(title,title),redirect.get(title,title))
             qid=by_title.get(origin) or by_title.get(title)
             if not qid: continue
-            coat=parse_coat(rev['slots']['main']['content'])
+            text=rev['slots']['main']['content']
+            coat=parse_coat(text)
+            if debug_left[0]>0 and not coat:
+                debug_left[0]-=1
+                print('DEBUG',title,[l[:90] for l in text.split('\n') if '毛' in l][:4],text[:120].replace('\n','/'),flush=True)
             if coat: coats[qid]={'coat':coat,'title':title,'revid':rev['revid']}
         print(f'Checked {min(i+20,len(items))}/{len(items)}, coats {len(coats)}',flush=True)
         time.sleep(.3)
