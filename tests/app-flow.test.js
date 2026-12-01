@@ -28,7 +28,6 @@ test('single horse game entrance has no Tokugawa/fixed stages and loads 3 diffic
  assert.equal(app.$('stage-list').querySelectorAll('[data-random-level]').length,3);
  assert.equal(app.$('stage-list').querySelector('[data-start]'),null);
  assert.doesNotMatch(app.$('home-screen').textContent,/徳川|将軍|歴史と名馬/);
- assert.ok(app.$('home-screen').textContent.includes('12頭'));
  assert.ok(app.$('stage-list').querySelector('[data-random-start]'));
 });
 test('a correct placement grows a real 12-horse game and leaves score at zero penalty',async t=>{

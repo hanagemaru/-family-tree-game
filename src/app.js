@@ -2,9 +2,9 @@ import {stages,stageById} from './data.js';
 import {relationLabels,newGame,place,pack,restore,formatTime,fitCamera,revealCamera} from './core.js';
 import {horseSex,horseSexLabel,horseSexTone} from './horse-sex.js';
 import {horseCoatTone} from './horse-coat.js';
-import {placementLabels,directionalTarget,dragFrameScreen,insideDragFrame,dragDropReady} from './placement-preview.js';
 import {layoutFamily,buildDiagram,diagramSvg} from './diagram.js';
-import {dragHotspot,screenNodes,pickDropCard} from './interaction.js';
+import {placementLabels} from './placement-preview.js';
+import {dragHotspot,screenNodes,pickDropCard,exactDropTarget,ambiguousNearbyDrop} from './interaction.js';
 import {createRandomSeed,generateRandomHorseSession,restoreRandomHorseSession} from './random-horse-session.js';
 import {seededRandom,prepareHorseGraph,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION} from './random-horse-stage.js';
 import {HORSE_DIFFICULTIES,prepareHorseFame} from './horse-fame.js';
@@ -26,7 +26,7 @@ let selectedDifficulty=HORSE_DIFFICULTIES[records.randomDifficulty]?records.rand
 const onlineRankingEnabled=globalThis.location?.pathname?.startsWith('/games/horse-pedigree/play/')||false;
 if(onlineRankingEnabled){const link=document.querySelector('.hub-back');if(link){link.href='https://hanage.app/games/horse-pedigree/';link.textContent='ゲーム紹介へ戻る';}}
 let pendingRun=null,rankingError='';
-let state=null,selected=null,camera={x:0,y:0,scale:1},targetAnchor=null,hoverAnchor=null,drag=null,pan=null,frame=null,lastTick=performance.now(),lastSaved=0,diagram=null,lineFocus=null,lastLineDiagram=null,lastLineScale=null,lastLineFocus=null,dialogKind='info',dragPlacement=null,pinch=null,pinchFrame=0;
+let state=null,selected=null,camera={x:0,y:0,scale:1},targetAnchor=null,hoverAnchor=null,drag=null,pan=null,frame=null,lastTick=performance.now(),lastSaved=0,diagram=null,lineFocus=null,lastLineDiagram=null,lastLineScale=null,lastLineFocus=null,dialogKind='info',pinch=null,pinchFrame=0;
 const board=$('board'),modal=$('modal'),pointers=new Map();
 const person=id=>state.stage.people.find(p=>p.id===id);
 const coatTone=id=>isHorseStage(state.stage)?horseCoatTone(person(id)):'';
@@ -50,11 +50,6 @@ function randomStageCard(){
  const best=records.best['v6:'+selectedDifficulty];
  const ready=!!horseSnapshot&&!!fameSnapshot;
  const mode=HORSE_DIFFICULTIES[selectedDifficulty];
- const explanations={
-  easy:'有名な馬が中心',
-  normal:'名馬とその血統',
-  hard:'血統まで知っている人向け'
- };
  const choices=Object.entries(HORSE_DIFFICULTIES).map(([key,detail])=>
   '<button type="button" class="difficulty-option'+(selectedDifficulty===key?' active':'')+
   '" data-random-level="'+key+'" aria-pressed="'+(selectedDifficulty===key)+'">'+detail.label+'</button>').join('');
@@ -77,13 +72,12 @@ function randomStageCard(){
   '<div class="home-start-panel">',
   '<h2 class="home-picker-label">難易度を選ぶ</h2>',
   '<div class="difficulty-picker" role="group" aria-label="難易度を選ぶ">'+choices+'</div>',
-  '<p class="difficulty-description" role="status">'+explanations[selectedDifficulty]+'</p>',
   best?'<div class="home-best-row"><span>自己ベスト</span><strong>'+bestText+'</strong></div>':'',
   resume?'<p class="home-resume-note"><span class="resume-dot"></span>前回の続き：'+saved.placed.length+' / 12頭を配置済み</p>':'',
   randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p>':'',
   '<button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>'+
     (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'<span aria-hidden="true">→</span></button>',
-  resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題を始める</button>':'',
+  resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題</button>':'',
   '<button type="button" class="home-ranking-button" data-rank-view>ランキングを見る</button>',
   legacyActions?'<details class="home-legacy"><summary>以前の問題</summary>'+legacyActions+'</details>':'',
   '</div>'
@@ -92,7 +86,7 @@ function randomStageCard(){
 function renderHome(){
  $('stage-list').innerHTML=randomStageCard();
 }
-function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button');if(first)first.focus({preventScroll:true});else if(kind==='horse-profile')modal.focus({preventScroll:true});lastTick=performance.now();}
+function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',kind==='menu-sheet');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button');if(first)first.focus({preventScroll:true});else if(kind==='horse-profile')modal.focus({preventScroll:true});lastTick=performance.now();}
 function closeDialog(){modal.close();lastTick=performance.now();}
 modal.addEventListener('close',()=>{modal.classList.remove('horse-profile-dialog');lastTick=performance.now();if(state)renderCaption();});
 $('modal-close').addEventListener('click',closeDialog);
@@ -107,9 +101,9 @@ modal.addEventListener('click',event=>{
   event.clientY<bounds.top||event.clientY>bounds.bottom;
  if(outside)closeDialog();
 });
-function help(){openDialog(`<p class="eyebrow">HOW TO PLAY</p><h2>手札を場につなぐ。</h2><ol><li>手札をタップし、場の相手をタップ。親・子・きょうだいなどを選ぶと配置します。</li><li>ドラッグ中は点線枠に合わせて少し止め、離すと直接配置できます。</li><li>同じ手札または盤面の余白をタップすると選択解除。ヒントは選択中の手札について表示されます。</li><li>相手が判別できないときは名前一覧から選べます。降参して答えを見る操作はメニュー内にあります。</li><li>●は実際の接続点、線の切れ目は非接続の交差。手札を選んでいないときは、場のカードをタップしてその馬の実績を読めます。各馬の実績と写真の出典は、メニューの「題材・出典」にまとめています。</li><li>盤面をスワイプして移動。ピンチ、＋ / −で拡縮し、「全体」で見渡せます。</li><li>記録はプレイ時間にペナルティを加えたタイムです。ヒント +10秒、ミス +15秒、自動配置 +45秒。</li></ol><p class="scope">${state?escape(state.stage.scope):'進行はこのブラウザへ自動保存されます。'}</p>`);}
+function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒、自動配置 +45秒。</li></ol>`);}
 $('help-button').addEventListener('click',help);
-$('home-menu-button').addEventListener('click',()=>openDialog('<h2>メニュー</h2><div class="home-menu-actions"><button type="button" class="button secondary" data-action="help">遊び方</button><a class="button secondary" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介へ戻る</a><button type="button" class="button secondary" data-action="sources">題材・出典</button><a class="button secondary" href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a class="button secondary" href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>'));
+$('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="menu-list"><button type="button" class="menu-row" data-action="help">遊び方</button><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>','閉じる','menu-sheet'));
 function showSources(){
  const list=state?[state.stage]:randomHorseByDifficulty[selectedDifficulty]?[randomHorseByDifficulty[selectedDifficulty].stage]:[];
  const stagesHtml=list.map(stage=>{
@@ -145,7 +139,7 @@ function showSources(){
    '</p><ul>'+references.map(s=>'<li><a href="'+escape(s.url)+'" target="_blank" rel="noopener noreferrer">'+escape(s.label)+'</a></li>').join('')+
    '</ul>'+profileCredits+photoCredits;
  }).join('');
- openDialog('<p class="eyebrow">DATA & IMAGE CREDITS</p><h2>題材・出典</h2>'+
+ openDialog('<h2>題材・出典</h2>'+
  '<p class="scope">競走成績・勝ち鞍・紹介文はJRA、JBISサーチ、Wikidata、Wikipedia等の資料で照合しています。個別資料と写真のクレジットは、ゲーム中に表示した馬について下に掲載します。</p>'+
  stagesHtml+
  '<p class="scope">生年はWikidataとJBIS等で照合。<a href="https://github.com/hanagemaru/-family-tree-game/blob/main/data/source/horse-birth-enrichment-2026-11-15.json" target="_blank" rel="noopener noreferrer">生年補完の出典</a>。写真のない馬はイラストを表示します。</p>');
@@ -210,7 +204,9 @@ function start(stage,fresh=false){
 }
 function goHome(){persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
 function confirmAnswer(){openDialog('<h2>答えを見て終了しますか？</h2><p>残りのカードを正しい関係で配置し、完成図を表示します。通常のクリア記録には含まれません。</p><button class="button" data-action="give-up">答えを表示する</button>','プレイを続ける');}
-function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage);openDialog(`<p class="eyebrow">${state.stage.category}</p><h2>${state.stage.title}</h2>${random?`<p class="random-seed">問題ID <code>${escape(randomDescriptorForStage(state.stage)?.seed||'')}</code></p>`:''}<p>進行は自動保存されています。</p><button class="button secondary" data-action="help">遊び方</button><button class="button secondary" data-action="sources">題材・出典</button><a class="button secondary" href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a class="button secondary" href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a><button class="button" data-action="home">ステージ選択へ</button><button class="button secondary" data-action="restart-confirm">${random?'同じ問題を最初から':'最初からやり直す'}</button>${random?'<button class="button secondary" data-action="random-retry-confirm">別の問題に挑戦</button>':''}${selected&&!state.complete?'<button class="button secondary" data-action="anchor-list">相手を一覧から選ぶ</button>':''}<button class="button secondary" data-action="board-expand">${board.classList.contains('expanded')?'盤面を元に戻す':'盤面を広く表示'}</button>${!state.complete?'<button class="button secondary" data-action="give-up-confirm">諦めて答えを見る</button>':''}${state.complete?`<button class="button secondary" data-action="result">${state.gaveUp?'答えの系譜を見る':'完成記録を見る'}</button>`:''}`);}
+function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage);
+ const row=(action,label,extra='')=>`<button type="button" class="menu-row ${extra}" data-action="${action}">${label}</button>`;
+ openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="menu-list">${state.complete?row('result',state.gaveUp?'答えの系譜':'完成記録'):''}${selected&&!state.complete?row('anchor-list','相手を一覧から選ぶ'):''}${row('restart-confirm',random?'同じ問題を最初から':'最初からやり直す')}${random?row('random-retry-confirm','別の問題'):''}${!state.complete?row('give-up-confirm','答えを見る','menu-danger'):''}${row('home','ホームへ')}</div><div class="menu-foot"><button type="button" data-action="help">遊び方</button><button type="button" data-action="sources">題材・出典</button><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>`,'閉じる','menu-sheet');}
 $('menu-button').addEventListener('click',menu);$('home-button').addEventListener('click',()=>state?menu():goHome());
 modal.addEventListener('click',e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action==='home')goHome();if(action==='new-random-home-confirm'){closeDialog();startRandomHorse(true,selectedDifficulty);} if(action==='auto-place-confirm')confirmAutoPlace();if(action==='ranking-view')void showRankings(randomDescriptorForStage(state?.stage)?.difficulty||selectedDifficulty);if(action==='ranking-submit')showRankingSubmit();if(action==='ranking-submit-confirm')void confirmRankingSubmit();if(action==='ranking-delete-confirm')void confirmRankingDelete();if(action==='restart-confirm')openDialog('<h2>この系譜をやり直しますか？</h2><p>今の配置と記録をリセットして、同じカードで最初から始めます。</p><button class="button" data-action="restart">やり直す</button>','続ける');if(action==='random-retry-confirm')openDialog('<h2>別の問題に挑戦しますか？</h2><p>新しい問題IDで12頭を選び直します。今の問題の進行は終了します。</p><button class="button" data-action="random-retry">新しい問題を始める</button>','続ける');if(action==='restart'){const stage=state.stage;closeDialog();start(stage,true);}if(action==='random-retry'){closeDialog();startRandomHorse(true,randomDescriptorForStage(state.stage)?.difficulty||selectedDifficulty);}if(action==='give-up-confirm')confirmAnswer();if(action==='give-up')showAnswer();if(action==='result')results();if(action==='help')help();if(action==='sources')showSources();if(action==='anchor-list')chooseAnchor();if(action==='board-expand'){closeDialog();toggleBoardExpand();}});
 function render(){renderBoard();renderHand();renderStats();renderHint();}
@@ -219,8 +215,8 @@ function renderStats(){
  const score=horseScore(state);
  $('timer').textContent=formatTime(state.elapsed);
  $('score-timer').textContent=formatTime(score.totalMs);
- $('penalty-count').textContent=`+${score.penaltyMs/1000}秒`;
- $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('progress-fill').style.width=`${state.placed.length/state.stage.people.length*100}%`;$('hand-count').textContent=`${state.hand.length}枚`;$('stock-count').textContent=`残り ${state.deck.length}`;$('stock-pile').classList.toggle('empty',!state.deck.length);
+ $('penalty-count').textContent=`+${score.penaltyMs/1000}秒`;$('penalty-count').parentElement.hidden=!score.penaltyMs;
+ $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('progress-fill').style.width=`${state.placed.length/state.stage.people.length*100}%`;$('stock-count').textContent=`残り ${state.deck.length}`;$('stock-pile').classList.toggle('empty',!state.deck.length);
  renderCaption();
  renderSelection();
 }
@@ -288,7 +284,7 @@ function animateDraw(beforeHand){
  if(!reduce)card.animate([{transform:`translate(${dx}px,${dy}px) scale(.6) rotate(-12deg)`,opacity:.15},{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1}],{duration:420,easing:'cubic-bezier(.16,.8,.22,1)'});
 }
 function selectCard(id){
- clearDragPreview();selected=id;lineFocus=null;renderLines();
+ selected=id;lineFocus=null;renderLines();
  for(const node of $('nodes').querySelectorAll('[data-node]')){
   node.classList.remove('line-focused');node.setAttribute('aria-pressed','false');
  }
@@ -302,7 +298,7 @@ function selectCard(id){
 }
 function clearSelection(){
  if(!selected)return;
- selected=null;lineFocus=null;clearDragPreview();clearTargets();
+ selected=null;lineFocus=null;clearTargets();
  renderLines();
  for(const node of $('nodes').querySelectorAll('[data-node]')){
   node.classList.remove('line-focused');node.setAttribute('aria-pressed','false');
@@ -344,7 +340,7 @@ function confirmAutoPlace(){
  if(!outcome.ok){closeDialog();say('自動配置に失敗しました。',true);return;}
  state.positions=layoutFamily(state,{minimizeCrossings:true});selected=null;lineFocus=null;closeDialog();clearTargets();
  renderBoard(move.cardId);renderHand();animateDraw(beforeHand);renderStats();renderHint();fit(true);persist();
- say('正しく配置しました。タイム +45秒');
+
  if(state.complete)completeGame();
 }
 function completeGame(){
@@ -368,50 +364,10 @@ board.addEventListener('keydown',e=>{if(e.target!==board)return;const delta={Arr
 function paintTarget(){for(const node of $('nodes').querySelectorAll('[data-node]'))node.classList.toggle('targeted',node.dataset.node===(hoverAnchor||targetAnchor));$('drag-ghost').classList.toggle('over-card',!!hoverAnchor);}
 function clearTargets(){targetAnchor=null;hoverAnchor=null;paintTarget();if(state)renderCaption();}
 function renderCaption(){
- $('board-caption').textContent=dragPlacement?`${person(dragPlacement.anchorId).name}の${relationName(dragPlacement.relation)} · ${camera.scale<.55?'離すと名前一覧':dragDropReady(dragPlacement,performance.now())?'離して配置':'点線枠に重ね、少し止めて離す'}`:hoverAnchor?`${person(hoverAnchor).name}へドロップ → 関係を選ぶ`:state.complete?(state.gaveUp?'答えの系譜 · スワイプと拡縮で見渡せます':'完成した系譜 · スワイプと拡縮で見渡せます'):selected?`${person(selected).name}の相手をタップ、またはカードへドロップ`:'手札を選ぶか、場へドラッグ';
+ $('board-caption').textContent=hoverAnchor?`${person(hoverAnchor).name}へドロップ → 関係を選ぶ`:state.complete?(state.gaveUp?'答えの系譜 · スワイプと拡縮で見渡せます':'完成した系譜 · スワイプと拡縮で見渡せます'):selected?`${person(selected).name}の相手をタップ、またはカードへドロップ`:'手札を選ぶか、場へドラッグ';
 }
 function availableRelations(){return isHorseStage(state.stage)?['parent','child','sibling']:['parent','child','spouse','sibling'];}
 function relationName(type){return isHorseStage(state.stage)?({parent:'父・母',child:'産駒',sibling:'きょうだい'}[type]):relationLabels[type];}
-function clearDragPreview(){
- dragPlacement=null;
- const frame=$('drag-preview');
- if(frame){
-  frame.hidden=true;frame.textContent='';
-  frame.classList.remove('over-slot','armed','disabled');
- }
-}
-function updateDragPreview(point){
- const overlay=$('drag-preview');
- const nodes=screenNodes(state.positions,camera),prior=dragPlacement;
- // Once the pointer reaches a previously displayed frame, retain the same
- // target; otherwise the quadrant algorithm can flip at the slot boundary.
- const hoveringPrior=prior?.frame&&insideDragFrame(point,prior.frame);
- const hit=hoveringPrior?prior:directionalTarget(point,nodes,prior);
- const node=nodes.find(n=>n.id===hit?.anchorId);
- const frame=hit&&node?dragFrameScreen(node,hit.relation,hit.side,
-  {width:board.clientWidth,height:board.clientHeight},nodes):null;
- if(!overlay)return;
- if(!hit||!frame){clearDragPreview();return;}
- const overSlot=insideDragFrame(point,frame),now=performance.now();
- const same=prior&&prior.anchorId===hit.anchorId&&
-  prior.relation===hit.relation&&prior.side===hit.side&&prior.overSlot&&overSlot&&
-  Math.abs(prior.frame.x-frame.x)<2&&Math.abs(prior.frame.y-frame.y)<2;
- dragPlacement={anchorId:hit.anchorId,relation:hit.relation,side:hit.side,
-  frame,overSlot,enteredAt:same?prior.enteredAt:now};
- const ready=dragDropReady(dragPlacement,now)&&camera.scale>=.55;
- const wasArmed=overlay.classList.contains('armed');
- overlay.hidden=false;
- overlay.style.left=`${frame.x}px`;
- overlay.style.top=`${frame.y}px`;
- overlay.dataset.relation=hit.relation;
- overlay.classList.toggle('over-slot',overSlot);
- overlay.classList.toggle('armed',ready);
- overlay.classList.toggle('disabled',camera.scale<.55);
- overlay.innerHTML=`<span>${placementLabels[hit.relation].arrow}</span><small>${placementLabels[hit.relation].label}</small>`;
- if(ready&&!wasArmed){
-  say(`${relationName(hit.relation)}として配置できます。指を離してください。`);
- }
-}
 function showPlacedHorseProfile(id){
  if(!state?.placed.includes(id)||selected)return;
  if(!isHorseStage(state.stage)){focusLines(id);return;}
@@ -422,7 +378,7 @@ function showPlacedHorseProfile(id){
 }
 function chooseRelations(id){
  if(!selected||!state.hand.includes(selected)||!state.placed.includes(id))return;
- clearDragPreview();targetAnchor=id;hoverAnchor=null;paintTarget();
+ targetAnchor=id;hoverAnchor=null;paintTarget();
  const choices=availableRelations().map(type=>{
   const spec=placementLabels[type];
   return `<button class="relation-choice" data-place-relation="${type}"><span class="relation-arrow" aria-hidden="true">${spec.arrow}</span><span class="relation-text">${spec.label}</span><small>${escape(spec.detail)}</small></button>`;
@@ -430,7 +386,7 @@ function chooseRelations(id){
  openDialog(`<h2 class="compact-relation-title">${escape(person(selected).name)}<span> は </span>${escape(person(id).name)}<span> の…</span></h2><div class="relation-choices ${isHorseStage(state.stage)?'three-choice':''}">${choices}</div><p id="placement-error" class="placement-error" role="alert"></p>`,'キャンセル','relation');
 }
 function chooseAnchor(){
- if(!selected)return;clearDragPreview();say(`${person(selected).name}の相手を選んでください。`);
+ if(!selected)return;say(`${person(selected).name}の相手を選んでください。`);
  openDialog(`<h2>${escape(person(selected).name)}の相手を選ぶ</h2><div class="anchor-choices">${state.placed.map(id=>`<button class="anchor-choice" data-pick-anchor="${id}">${escape(person(id).name)}</button>`).join('')}</div>`,'戻る（選択札は保持）','anchor');
 }
 modal.addEventListener('click',e=>{
@@ -440,13 +396,13 @@ modal.addEventListener('click',e=>{
 function pointOnBoard(clientX,clientY){const r=board.getBoundingClientRect();return {x:clientX-r.left,y:clientY-r.top,inside:clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom};}
 function hoverAt(clientX,clientY){
  const point=pointOnBoard(clientX,clientY);
- updateDragPreview(point);hoverAnchor=dragPlacement?.anchorId||pickDropCard(point,screenNodes(state.positions,camera),hoverAnchor);$('drag-ghost').classList.toggle('in-board',point.inside);paintTarget();renderCaption();
+ hoverAnchor=pickDropCard(point,screenNodes(state.positions,camera),hoverAnchor);$('drag-ghost').classList.toggle('in-board',point.inside);paintTarget();renderCaption();
 }
 function attempt(relation){
  if(!selected||!targetAnchor)return;const id=selected,anchor=targetAnchor,p=person(id),a=person(anchor),beforeHand=[...state.hand],outcome=place(state,id,anchor,relation);
  if(!outcome.ok){if(outcome.reason==='relation'){if(!modal.open)chooseRelations(anchor);const message=`${p.name}は${a.name}の「${relationName(relation)}」ではなさそうです。`;say(message,true);if($('placement-error'))$('placement-error').textContent=message;const button=$('modal-content').querySelector(`[data-place-relation="${relation}"]`);if(button)button.disabled=true;}renderStats();persist();return;}
- clearDragPreview();const oldAnchor=state.positions[anchor];state.positions=layoutFamily(state,{minimizeCrossings:true});camera.x+=(oldAnchor.x-state.positions[anchor].x)*camera.scale;camera.y+=(oldAnchor.y-state.positions[anchor].y)*camera.scale;lineFocus=null;
- selected=null;closeDialog();clearTargets();renderBoard(id);renderHand();animateDraw(beforeHand);renderStats();renderHint();fit(true);say(`${p.name}が、${a.name}の${relationName(relation)}としてつながりました。`);persist();
+ const oldAnchor=state.positions[anchor];state.positions=layoutFamily(state,{minimizeCrossings:true});camera.x+=(oldAnchor.x-state.positions[anchor].x)*camera.scale;camera.y+=(oldAnchor.y-state.positions[anchor].y)*camera.scale;lineFocus=null;
+ selected=null;closeDialog();clearTargets();renderBoard(id);renderHand();animateDraw(beforeHand);renderStats();renderHint();fit(true);persist();
  if(state.complete)completeGame();
 }
 function showAnswer(){
@@ -465,14 +421,14 @@ function rankingTable(data){
 async function showRankings(difficulty){
  if(!HORSE_DIFFICULTIES[difficulty])difficulty='normal';
  const label=HORSE_DIFFICULTIES[difficulty].label;
- openDialog('<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p class="score-subline">タイム順 · 各プレイヤーの自己ベスト</p><p class="score-subline">読み込み中…</p>','閉じる');
+ openDialog('<h2>'+label+'ランキング</h2><p class="score-subline">読み込み中…</p>','閉じる');
  if(!onlineRankingEnabled){
-  $('modal-content').innerHTML='<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p>オンラインランキングは本番公開後に利用できます。</p>';return;
+  $('modal-content').innerHTML='<h2>'+label+'ランキング</h2><p>オンラインランキングは本番公開後に利用できます。</p>';return;
  }
  try{
   const data=await loadRankings(difficulty,playerIdentity());
   if(!modal.open)return;
-  $('modal-content').innerHTML='<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p class="score-subline">タイム順 · 1人1記録</p>'+
+  $('modal-content').innerHTML='<h2>'+label+'ランキング</h2>'+
    rankingTable(data)+'<button class="text-button ranking-delete" data-action="ranking-delete-prompt">自分の登録記録を削除</button>';
   $('modal-content').querySelector('[data-action="ranking-delete-prompt"]')?.addEventListener('click',()=>{
    openDialog('<h2>登録情報を削除しますか？</h2><p>ランキングの表示名と記録を削除します。操作は取り消せません。</p><button class="button" data-action="ranking-delete-confirm">削除する</button>','戻る');
@@ -482,7 +438,7 @@ async function showRankings(difficulty){
 function showRankingSubmit(){
  if(!state?.complete||state.gaveUp||!isCurrentRankedStage(state.stage))return;
  const score=horseScore(state),name=rankingName();
- openDialog('<p class="eyebrow">SAVE SCORE</p><h2>ランキングに登録</h2><p class="score-subline">タイム '+formatTime(score.totalMs)+' · 自己ベストのみ登録</p>'+
+ openDialog('<h2>ランキングに登録</h2><p class="score-subline">タイム '+formatTime(score.totalMs)+'</p>'+
  '<label class="ranking-name-label" for="ranking-name">表示名（1〜16文字）</label>'+
  '<input id="ranking-name" type="text" maxlength="16" autocomplete="nickname" placeholder="表示名" value="'+escape(name)+'">'+
  '<p class="score-subline">表示名は公開されます。本名や連絡先は入力しないでください。</p>'+
@@ -524,7 +480,7 @@ function results(){
  const best=records.best[bestKeyForStage(state.stage,difficulty)];
  if(ranked&&!state.gaveUp){
   const wasBest=best&&Math.round(best.totalMs)===score.totalMs;
-  openDialog(`<p class="eyebrow">PEDIGREE COMPLETED</p><h2>血統図完成</h2>
+  openDialog(`<h2>血統図完成</h2>
    <p class="score-subline">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · 12頭 · 最大4世代</p>
    <div class="score-result">${formatTime(score.totalMs)}</div>
    <p class="score-subline">タイム${wasBest?' · 自己ベスト':''}</p>
@@ -543,7 +499,7 @@ function results(){
    </div>`,'完成図を見る');
   return;
  }
- openDialog(`<p class="eyebrow">${state.gaveUp?'ANSWER REVEALED':'FAMILY TREE COMPLETED'}</p><h2>${state.gaveUp?'答えの血統図':'血統図完成'}</h2><p>${state.stage.title} · ${state.stage.people.length}頭</p>${state.gaveUp?'<p>全体の答えを表示したため、ランキングには登録できません。</p>':''}<div class="result-stats"><div>プレイ時間<b>${formatTime(state.elapsed)}</b></div><div>ミス<b>${state.mistakes}</b></div><div>ヒント<b>${hintCount()}</b></div></div><button class="button" data-action="home">難易度選択へ</button><button class="button secondary" data-action="random-retry-confirm">別の問題に挑戦</button>`,'完成図を見る');
+ openDialog(`<h2>${state.gaveUp?'答えの血統図':'血統図完成'}</h2><p>${state.stage.title} · ${state.stage.people.length}頭</p>${state.gaveUp?'<p>全体の答えを表示したため、ランキングには登録できません。</p>':''}<div class="result-stats"><div>プレイ時間<b>${formatTime(state.elapsed)}</b></div><div>ミス<b>${state.mistakes}</b></div><div>ヒント<b>${hintCount()}</b></div></div><button class="button" data-action="home">難易度選択へ</button><button class="button secondary" data-action="random-retry-confirm">別の問題に挑戦</button>`,'完成図を見る');
 }
 // Pointer events unify mouse, pen and touch. No HTML Drag and Drop dependency on iOS.
 $('hand').addEventListener('pointerdown',e=>{
@@ -606,19 +562,23 @@ window.addEventListener('pointermove',e=>{
   pan.x=e.clientX;pan.y=e.clientY;
  }
 });
-function autoPan(){if(!drag?.active)return;const hotspot=dragHotspot(drag.x,drag.y),p=pointOnBoard(hotspot.x,hotspot.y);if(p.inside){if(!dragPlacement?.overSlot){const dx=p.x<28?3:p.x>board.clientWidth-28?-3:0,dy=p.y<34?3:p.y>board.clientHeight-34?-3:0;if(dx||dy){camera.x+=dx;camera.y+=dy;updateTransform();}}hoverAt(hotspot.x,hotspot.y);}frame=requestAnimationFrame(autoPan);}
-function cancelDrag(){if(frame)cancelAnimationFrame(frame);frame=null;if(drag){try{if($('app').hasPointerCapture(drag.pointerId))$('app').releasePointerCapture(drag.pointerId);}catch{}}drag=null;hoverAnchor=null;clearDragPreview();$('drag-ghost').hidden=true;$('drag-ghost').classList.remove('in-board');document.body.classList.remove('drag-active');$('hand').querySelectorAll('.dragging').forEach(b=>b.classList.remove('dragging'));paintTarget();if(state){renderCaption();renderSelection();renderHint();}}
+function autoPan(){if(!drag?.active)return;const hotspot=dragHotspot(drag.x,drag.y),p=pointOnBoard(hotspot.x,hotspot.y);if(p.inside){{const dx=p.x<28?3:p.x>board.clientWidth-28?-3:0,dy=p.y<34?3:p.y>board.clientHeight-34?-3:0;if(dx||dy){camera.x+=dx;camera.y+=dy;updateTransform();}}hoverAt(hotspot.x,hotspot.y);}frame=requestAnimationFrame(autoPan);}
+function cancelDrag(){if(frame)cancelAnimationFrame(frame);frame=null;if(drag){try{if($('app').hasPointerCapture(drag.pointerId))$('app').releasePointerCapture(drag.pointerId);}catch{}}drag=null;hoverAnchor=null;$('drag-ghost').hidden=true;$('drag-ghost').classList.remove('in-board');document.body.classList.remove('drag-active');$('hand').querySelectorAll('.dragging').forEach(b=>b.classList.remove('dragging'));paintTarget();if(state){renderCaption();renderSelection();renderHint();}}
 window.addEventListener('pointerup',e=>{
  if(drag&&e.pointerId===drag.pointerId){const active=drag.active,wasSelected=drag.wasSelected,hotspot=dragHotspot(e.clientX,e.clientY),
  point=pointOnBoard(hotspot.x,hotspot.y);
  if(active)hoverAt(hotspot.x,hotspot.y);
  const nodes=active?screenNodes(state.positions,camera):[];
- const directed=active&&camera.scale>=.55&&dragDropReady(dragPlacement,performance.now())?dragPlacement:null;
+ const exact=exactDropTarget(point,nodes);
+ const crowded=ambiguousNearbyDrop(point,nodes);
+ const near=hoverAnchor;
  cancelDrag();
  if(!active){if(wasSelected)clearSelection();return;}
  if(!point.inside)return;
- if(directed){targetAnchor=directed.anchorId;attempt(directed.relation);return;}
- say('つなぎたい位置の枠に合わせて離してください。');
+ if(exact.kind==='card'){chooseRelations(exact.id);return;}
+ if(exact.kind==='ambiguous'||crowded){chooseAnchor();return;}
+ if(near&&camera.scale>=.55){chooseRelations(near);return;}
+ say('場のカードに重ねると、相手を指定できます。');
  return;}
  if(!pointers.has(e.pointerId))return;
  const wasPinching=!!pinch;
