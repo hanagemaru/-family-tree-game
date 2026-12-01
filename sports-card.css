@@ -471,3 +471,39 @@ body.playing #game-screen .card-name,
 body.playing #game-screen #board .table-card .card-name,
 body.playing #game-screen #board .table-card.horse .card-name,
 body.playing #game-screen .hand-card .card-name{font-family:var(--font-ui);font-weight:800}
+
+/* Race-broadcast telop language: frame-color number chips, dark translucent bars, slanted blue tab. */
+body.playing #game-screen .card-name,
+body.playing #game-screen #board .table-card .card-name,
+body.playing #game-screen #board .table-card.horse .card-name,
+body.playing #game-screen .hand-card .card-name,
+body.playing #game-screen .hand-card.horse .card-name{
+ font-family:var(--font-ui)!important;font-weight:800;letter-spacing:0;
+ background:linear-gradient(180deg,#3a423d,#262d29)!important;color:#fff!important;
+ border-top:2px solid var(--sport-card);border-radius:0 0 3px 3px;
+}
+body.playing #game-screen .hand-card .card-corner,
+body.playing #game-screen #board .table-card .card-corner{
+ left:5px;top:5px;min-width:20px;height:20px;display:grid;place-items:center;
+ font-family:var(--font-ui);font-size:12px;font-weight:800;line-height:1;
+ background:#fff;color:#111;border:1px solid #11111188;border-radius:2px;
+}
+.card-corner[data-gate="1"]{background:#fff;color:#111}
+.card-corner[data-gate="2"]{background:#1a1a1a!important;color:#fff!important}
+.card-corner[data-gate="3"]{background:#d6352b!important;color:#fff!important}
+.card-corner[data-gate="4"]{background:#2d6fd1!important;color:#fff!important}
+.card-corner[data-gate="5"]{background:#f2d21b!important;color:#111!important}
+.card-corner[data-gate="6"]{background:#2b9a48!important;color:#fff!important}
+.card-corner[data-gate="7"]{background:#ee8a1c!important;color:#111!important}
+.card-corner[data-gate="8"]{background:#f06fa5!important;color:#111!important}
+body.playing #game-screen .game-heading{background:linear-gradient(180deg,#303733,#232925);border-bottom:1px solid #00000066}
+body.playing #game-screen .game-heading h1,
+body:not(.playing) .app-header .brand>span:last-child{
+ background:linear-gradient(90deg,#1c4a96,#3f7ed0);color:#fff;
+ padding:3px 22px 3px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);
+ text-shadow:0 1px 2px #0008;
+}
+body.playing #game-screen .stats{background:linear-gradient(180deg,#232925,#1b201d)}
+body.playing #game-screen #score-timer{color:#EEE9A6}
+body.playing #game-screen .stats>span:nth-child(2) b#penalty-count{color:#A9D8F2}
+body.playing #game-screen #placed-count{color:#fff}
