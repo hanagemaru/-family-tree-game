@@ -38,7 +38,7 @@ test('difficulty selection updates compact text, remains accessible, and starts 
   const current=app.$('stage-list').querySelector('[data-random-level="'+level+'"]');
   assert.equal(current.getAttribute('aria-pressed'),'true');
   assert.match(app.$('stage-list').querySelector('.difficulty-description').textContent,new RegExp(explanation));
-  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/を始める/);
+  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/^スタート/);
  }
  app.$('stage-list').querySelector('[data-random-start]').click();
  const saved=app.storage();

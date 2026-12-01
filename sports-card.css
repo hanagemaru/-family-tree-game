@@ -36,7 +36,7 @@ body.playing #game-screen .stats b {
  color:#FFFFFF;font-weight:900;
  font-size:17px;letter-spacing:-.03em;
 }
-body.playing #game-screen .stats>span:nth-child(2) b{color:#FFAE8F}
+body.playing #game-screen .stats>span:nth-of-type(2) b{color:#FFAE8F}
 body.playing #game-screen .progress{
  flex-basis:4px;height:4px;background:#364E42;
 }
@@ -445,15 +445,6 @@ body.playing #game-screen .play-layout{
 }
 body.playing #game-screen .play-layout:before{background:none}
 body.playing #game-screen .board-paper{opacity:0;background:none}
-/* White rails along the top and bottom of the turf. */
-body.playing #game-screen .play-layout:after{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
- background:
-  linear-gradient(#f4f8f2,#f4f8f2) top/100% 3px no-repeat,
-  linear-gradient(#f4f8f2,#f4f8f2) bottom/100% 3px no-repeat,
-  repeating-linear-gradient(90deg,#f4f8f2 0 3px,transparent 3px 44px) top 3px left 12px/100% 7px no-repeat,
-  repeating-linear-gradient(90deg,#f4f8f2 0 3px,transparent 3px 44px) bottom 3px left 12px/100% 7px no-repeat;
-}
 /* Lines: white with a dark green outline so they stay visible on turf. */
 body.playing #game-screen #edges path,
 body.playing #game-screen #edges .spouse,
@@ -511,3 +502,13 @@ body.playing #game-screen .hand-card.horse .card-art svg,
 body.playing #game-screen #board .table-card.horse .card-art svg,
 #drag-ghost .card-art svg{fill:var(--coat,var(--sport-card))!important}
 .coat-grey .card-art svg,.coat-white .card-art svg{stroke:#68737b;stroke-width:1.4}
+
+/* Play screen: no title header; the menu button lives in the status row. */
+.game-heading[hidden]{display:none!important}
+body.playing #game-screen .stats{
+ flex-basis:auto;display:flex;align-items:center;gap:12px;padding:8px 14px 8px;
+}
+body.playing #game-screen .stats #menu-button{
+ order:-1;flex:0 0 auto;margin:0;
+}
+body.playing #game-screen .stats .score-main{margin-right:auto}

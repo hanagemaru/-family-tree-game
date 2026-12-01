@@ -4,7 +4,7 @@ import {horseSex,horseSexLabel,horseSexTone} from './horse-sex.js';
 import {horseCoatTone} from './horse-coat.js';
 import {placementLabels,directionalTarget,dragFrameScreen,insideDragFrame,dragDropReady} from './placement-preview.js';
 import {layoutFamily,buildDiagram,diagramSvg} from './diagram.js';
-import {dragHotspot,screenNodes,pickDropCard,exactDropTarget,ambiguousNearbyDrop} from './interaction.js';
+import {dragHotspot,screenNodes,pickDropCard} from './interaction.js';
 import {createRandomSeed,generateRandomHorseSession,restoreRandomHorseSession} from './random-horse-session.js';
 import {seededRandom,prepareHorseGraph,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION} from './random-horse-stage.js';
 import {HORSE_DIFFICULTIES,prepareHorseFame} from './horse-fame.js';
@@ -82,7 +82,7 @@ function randomStageCard(){
   resume?'<p class="home-resume-note"><span class="resume-dot"></span>前回の続き：'+saved.placed.length+' / 12頭を配置済み</p>':'',
   randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p>':'',
   '<button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>'+
-    (ready?(resume?'つづきから':mode.label+'を始める'):'問題を準備中…')+'<span aria-hidden="true">→</span></button>',
+    (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'<span aria-hidden="true">→</span></button>',
   resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題を始める</button>':'',
   '<button type="button" class="home-ranking-button" data-rank-view>ランキングを見る</button>',
   legacyActions?'<details class="home-legacy"><summary>以前の問題</summary>'+legacyActions+'</details>':'',
@@ -107,7 +107,7 @@ modal.addEventListener('click',event=>{
   event.clientY<bounds.top||event.clientY>bounds.bottom;
  if(outside)closeDialog();
 });
-function help(){openDialog(`<p class="eyebrow">HOW TO PLAY</p><h2>手札を場につなぐ。</h2><ol><li>手札をタップし、場の相手をタップ。親・子・きょうだいなどを選ぶと配置します。</li><li>ドラッグ中は点線枠に位置マーカーを合わせ、少し止めて離すと直接配置できます。それ以外は関係を選ぶだけです。</li><li>同じ手札または盤面の余白をタップすると選択解除。ヒントは選択中の手札について表示されます。</li><li>相手が判別できないときは名前一覧から選べます。降参して答えを見る操作はメニュー内にあります。</li><li>●は実際の接続点、線の切れ目は非接続の交差。手札を選んでいないときは、場のカードをタップしてその馬の実績を読めます。各馬の実績と写真の出典は、メニューの「題材・出典」にまとめています。</li><li>盤面をスワイプして移動。ピンチ、＋ / −で拡縮し、「全体」で見渡せます。</li><li>記録はプレイ時間にペナルティを加えた補正タイムです。ヒント +10秒、ミス +15秒、自動配置 +45秒。</li></ol><p class="scope">${state?escape(state.stage.scope):'進行はこのブラウザへ自動保存されます。'}</p>`);}
+function help(){openDialog(`<p class="eyebrow">HOW TO PLAY</p><h2>手札を場につなぐ。</h2><ol><li>手札をタップし、場の相手をタップ。親・子・きょうだいなどを選ぶと配置します。</li><li>ドラッグ中は点線枠に合わせて少し止め、離すと直接配置できます。</li><li>同じ手札または盤面の余白をタップすると選択解除。ヒントは選択中の手札について表示されます。</li><li>相手が判別できないときは名前一覧から選べます。降参して答えを見る操作はメニュー内にあります。</li><li>●は実際の接続点、線の切れ目は非接続の交差。手札を選んでいないときは、場のカードをタップしてその馬の実績を読めます。各馬の実績と写真の出典は、メニューの「題材・出典」にまとめています。</li><li>盤面をスワイプして移動。ピンチ、＋ / −で拡縮し、「全体」で見渡せます。</li><li>記録はプレイ時間にペナルティを加えたタイムです。ヒント +10秒、ミス +15秒、自動配置 +45秒。</li></ol><p class="scope">${state?escape(state.stage.scope):'進行はこのブラウザへ自動保存されます。'}</p>`);}
 $('help-button').addEventListener('click',help);
 $('home-menu-button').addEventListener('click',()=>openDialog('<h2>メニュー</h2><div class="home-menu-actions"><button type="button" class="button secondary" data-action="help">遊び方</button><a class="button secondary" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介へ戻る</a><button type="button" class="button secondary" data-action="sources">題材・出典</button><a class="button secondary" href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a><a class="button secondary" href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>'));
 function showSources(){
@@ -333,7 +333,7 @@ $('auto-place-button').addEventListener('click',()=>{
  if(!selected||!rankedHorseStage(state.stage))return;
  const move=findCorrectPlacement(state,selected);
  if(!move){say('この馬はまだ場につながりません。別のカードを先に置いてください。');return;}
- openDialog(`<h2>この馬を自動で配置しますか？</h2><p>${escape(person(selected).name)}を正しく配置します。補正タイムへの加算は合計+45秒です。</p><button class="button" data-action="auto-place-confirm">+45秒で配置</button>`,'戻る');
+ openDialog(`<h2>この馬を自動で配置しますか？</h2><p>${escape(person(selected).name)}を正しく配置します。タイムへの加算は合計+45秒です。</p><button class="button" data-action="auto-place-confirm">+45秒で配置</button>`,'戻る');
 });
 function confirmAutoPlace(){
  if(!selected||!rankedHorseStage(state.stage))return;
@@ -344,7 +344,7 @@ function confirmAutoPlace(){
  if(!outcome.ok){closeDialog();say('自動配置に失敗しました。',true);return;}
  state.positions=layoutFamily(state,{minimizeCrossings:true});selected=null;lineFocus=null;closeDialog();clearTargets();
  renderBoard(move.cardId);renderHand();animateDraw(beforeHand);renderStats();renderHint();fit(true);persist();
- say('正しく配置しました。補正タイム +45秒');
+ say('正しく配置しました。タイム +45秒');
  if(state.complete)completeGame();
 }
 function completeGame(){
@@ -465,14 +465,14 @@ function rankingTable(data){
 async function showRankings(difficulty){
  if(!HORSE_DIFFICULTIES[difficulty])difficulty='normal';
  const label=HORSE_DIFFICULTIES[difficulty].label;
- openDialog('<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p class="score-subline">補正タイム順 · 各プレイヤーの自己ベスト</p><p class="score-subline">読み込み中…</p>','閉じる');
+ openDialog('<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p class="score-subline">タイム順 · 各プレイヤーの自己ベスト</p><p class="score-subline">読み込み中…</p>','閉じる');
  if(!onlineRankingEnabled){
   $('modal-content').innerHTML='<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p>オンラインランキングは本番公開後に利用できます。</p>';return;
  }
  try{
   const data=await loadRankings(difficulty,playerIdentity());
   if(!modal.open)return;
-  $('modal-content').innerHTML='<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p class="score-subline">補正タイム順 · 1人1記録</p>'+
+  $('modal-content').innerHTML='<p class="eyebrow">RANKING</p><h2>'+label+'ランキング</h2><p class="score-subline">タイム順 · 1人1記録</p>'+
    rankingTable(data)+'<button class="text-button ranking-delete" data-action="ranking-delete-prompt">自分の登録記録を削除</button>';
   $('modal-content').querySelector('[data-action="ranking-delete-prompt"]')?.addEventListener('click',()=>{
    openDialog('<h2>登録情報を削除しますか？</h2><p>ランキングの表示名と記録を削除します。操作は取り消せません。</p><button class="button" data-action="ranking-delete-confirm">削除する</button>','戻る');
@@ -482,7 +482,7 @@ async function showRankings(difficulty){
 function showRankingSubmit(){
  if(!state?.complete||state.gaveUp||!isCurrentRankedStage(state.stage))return;
  const score=horseScore(state),name=rankingName();
- openDialog('<p class="eyebrow">SAVE SCORE</p><h2>ランキングに登録</h2><p class="score-subline">補正タイム '+formatTime(score.totalMs)+' · 自己ベストのみ登録</p>'+
+ openDialog('<p class="eyebrow">SAVE SCORE</p><h2>ランキングに登録</h2><p class="score-subline">タイム '+formatTime(score.totalMs)+' · 自己ベストのみ登録</p>'+
  '<label class="ranking-name-label" for="ranking-name">表示名（1〜16文字）</label>'+
  '<input id="ranking-name" type="text" maxlength="16" autocomplete="nickname" placeholder="表示名" value="'+escape(name)+'">'+
  '<p class="score-subline">表示名は公開されます。本名や連絡先は入力しないでください。</p>'+
@@ -527,7 +527,7 @@ function results(){
   openDialog(`<p class="eyebrow">PEDIGREE COMPLETED</p><h2>血統図完成</h2>
    <p class="score-subline">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · 12頭 · 最大4世代</p>
    <div class="score-result">${formatTime(score.totalMs)}</div>
-   <p class="score-subline">補正タイム${wasBest?' · 自己ベスト':''}</p>
+   <p class="score-subline">タイム${wasBest?' · 自己ベスト':''}</p>
    <div class="score-breakdown">
     <span>実プレイ時間</span><span>${formatTime(score.timeMs)}</span>
     <span>ヒント（${score.hints}頭）</span><span>+${score.hintMs/1000}秒</span>
@@ -613,19 +613,12 @@ window.addEventListener('pointerup',e=>{
  point=pointOnBoard(hotspot.x,hotspot.y);
  if(active)hoverAt(hotspot.x,hotspot.y);
  const nodes=active?screenNodes(state.positions,camera):[];
- const exact=exactDropTarget(point,nodes);
- const crowded=ambiguousNearbyDrop(point,nodes);
- const suggested=dragPlacement?.anchorId,near=hoverAnchor;
  const directed=active&&camera.scale>=.55&&dragDropReady(dragPlacement,performance.now())?dragPlacement:null;
  cancelDrag();
  if(!active){if(wasSelected)clearSelection();return;}
  if(!point.inside)return;
  if(directed){targetAnchor=directed.anchorId;attempt(directed.relation);return;}
- if(exact.kind==='card'){chooseRelations(exact.id);return;}
- if(exact.kind==='ambiguous'||crowded){chooseAnchor();return;}
- if(suggested){chooseRelations(suggested);return;}
- if(near&&camera.scale>=.55){chooseRelations(near);return;}
- say('場のカードに重ねると、相手を指定できます。');
+ say('つなぎたい位置の枠に合わせて離してください。');
  return;}
  if(!pointers.has(e.pointerId))return;
  const wasPinching=!!pinch;

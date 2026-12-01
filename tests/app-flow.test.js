@@ -112,7 +112,7 @@ test('all 12 horses can be completed via the real game UI and a score breakdown 
  while(!session(app).complete&&turns++<15)tryMove(app,move(app));
  assert.equal(session(app).complete,true);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
- assert.match(app.$('modal-content').textContent,/補正タイム/);
+ assert.match(app.$('modal-content').textContent,/タイム/);
  assert.ok(app.$('modal-content').querySelector('[data-action="ranking-submit"]'));
  assert.equal(app.$('penalty-count').textContent,'+0秒');
  const best=app.storage().best['v6:normal'];assert.ok(best);assert.equal(best.totalMs,horseScore(session(app)).totalMs);
