@@ -530,3 +530,9 @@ body.playing #game-screen .stats #menu-button{
 }
 body.playing #game-screen .hand-section{border-top:0}
 body.playing #game-screen .hand-footer{justify-content:flex-end}
+/* Zoomed-out cards keep exactly the same geometry; only the name gets a little larger.
+ * (A taller name box used to push the divider line up into the picture and year label.) */
+body.playing #game-screen #board.overview .table-card .card-name,
+body.playing #game-screen #board.overview .table-card.horse .card-name{
+ font-size:12px;line-height:1.1;min-height:30px;max-height:30px;padding:2px 1px 1px;overflow:hidden;
+}
