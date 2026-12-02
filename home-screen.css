@@ -192,3 +192,4 @@ body:not(.playing) a:focus-visible{
 
 /* Contrast regression protection: older sport theme had a dark .brand>span rule. */
 body:not(.playing) .app-header .brand>span:last-child{color:#F7FAFC}
+body:not(.playing) .difficulty-picker{margin-bottom:18px}

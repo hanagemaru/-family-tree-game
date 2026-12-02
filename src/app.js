@@ -216,7 +216,7 @@ function renderStats(){
  $('timer').textContent=formatTime(state.elapsed);
  $('score-timer').textContent=formatTime(score.totalMs);
  $('penalty-count').textContent=`+${score.penaltyMs/1000}秒`;$('penalty-count').parentElement.hidden=!score.penaltyMs;
- $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('progress-fill').style.width=`${state.placed.length/state.stage.people.length*100}%`;$('stock-count').textContent=`残り ${state.deck.length}`;$('stock-pile').classList.toggle('empty',!state.deck.length);
+ $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('stock-count').textContent=`残り ${state.deck.length}`;$('stock-pile').classList.toggle('empty',!state.deck.length);
  renderCaption();
  renderSelection();
 }
@@ -240,16 +240,13 @@ function positionHintButton(){
  }
 }
 function renderSelection(){
- const summary=$('selection-summary'),hint=$('hint-button');
- summary.textContent=selected?`選択中 · ${person(selected).name}`:'';
- summary.title=selected?'同じ手札か盤面の余白をタップして解除':'';
+ const hint=$('hint-button');
  const level=selected?(state.hints[selected]||0):0;
  const isRanked=rankedHorseStage(state.stage);
  hint.hidden=!selected||state.complete||level>=(isRanked?1:2)||!!drag?.active;
  hint.querySelector('span').textContent=isRanked?'ヒント +10秒':level===1?'ヒント 2':'ヒント';
  const autoButton=$('auto-place-button');
  autoButton.hidden=!isRanked||!selected||state.complete||!!drag?.active;
- if(!autoButton.hidden)autoButton.disabled=!findCorrectPlacement(state,selected);
  positionHintButton();
 }
 function renderBoard(newId){

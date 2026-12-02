@@ -66,7 +66,14 @@ test('an unconnectable hand card is not automatically placed',async t=>{
  const app=await setup(t);
  const saved={...session(app),stage:stage(app)};
  const blocked=saved.hand.find(id=>!saved.placed.some(anchor=>relations(saved.stage.people.find(x=>x.id===id),saved.stage.people.find(x=>x.id===anchor)).length));
- if(blocked){select(app,blocked);assert.equal(app.$('auto-place-button').disabled,true);}
+ if(blocked){
+  select(app,blocked);
+  const before=session(app).placed.length;
+  assert.equal(app.$('auto-place-button').hidden,false,'the button looks the same for every selected card');
+  app.$('auto-place-button').click();
+  app.$('modal-content').querySelector('[data-action="auto-place-confirm"]')?.click();
+  assert.equal(session(app).placed.length,before);
+ }
 });
 test('outside tap dismisses only the relation picker, with selection and score unchanged',async t=>{
  const app=await setup(t),m=move(app);select(app,m.cardId);
