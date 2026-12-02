@@ -8,7 +8,7 @@ import {dragHotspot,screenNodes,pickDropCard,exactDropTarget,ambiguousNearbyDrop
 import {createRandomSeed,generateRandomHorseSession,restoreRandomHorseSession} from './random-horse-session.js';
 import {seededRandom,prepareHorseGraph,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION} from './random-horse-stage.js';
 import {HORSE_DIFFICULTIES,prepareHorseFame} from './horse-fame.js';
-import {findCorrectPlacement,horsePlacementHint,completedAnswer} from './game-assistance.js';
+import {horsePlacementHint,completedAnswer} from './game-assistance.js';
 import {horseScore,useHorseHint,rankedHorseStage} from './horse-score.js';
 import {horseProfileHtml,horseProfileSources} from './horse-profile.js';
 import {pinchCamera} from './pinch-camera.js';
@@ -88,7 +88,7 @@ function randomStageCard(){
 function renderHome(){
  $('stage-list').innerHTML=randomStageCard();
 }
-function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button');if(first)first.focus({preventScroll:true});else if(kind==='horse-profile')modal.focus({preventScroll:true});lastTick=performance.now();}
+function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
 function closeDialog(){modal.close();lastTick=performance.now();}
 const sheetBtn=(action,label,kind='primary')=>`<button type="button" class="sheet-btn ${kind}" data-action="${action}">${label}</button>`;
 function confirmSheet(title,body,action,label,kind='primary'){openDialog(`<h2>${title}</h2>${body?`<p>${body}</p>`:''}<div class="sheet-actions">${sheetBtn('close','キャンセル','secondary')}${sheetBtn(action,label,kind)}</div>`,'','confirm');}
@@ -106,7 +106,7 @@ modal.addEventListener('click',event=>{
   event.clientY<bounds.top||event.clientY>bounds.bottom;
  if(outside)closeDialog();
 });
-function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒、自動配置 +45秒。</li></ol>`);}
+function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒。</li></ol>`);}
 $('help-button').addEventListener('click',help);
 $('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="menu-list"><button type="button" class="menu-row" data-action="help">遊び方</button><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>','閉じる','menu-sheet'));
 function showSources(){
@@ -223,7 +223,6 @@ function handleAction(action){
  if(action==='close'){closeDialog();return;}
  if(action==='home')goHome();
  if(action==='new-random-home-confirm'){closeDialog();startRandomHorse(true,selectedDifficulty);}
- if(action==='auto-place-confirm')confirmAutoPlace();
  if(action==='ranking-view')void showRankings(randomDescriptorForStage(state?.stage)?.difficulty||selectedDifficulty);
  if(action==='ranking-submit')showRankingSubmit();
  if(action==='ranking-submit-confirm')void confirmRankingSubmit();
@@ -251,7 +250,7 @@ function renderStats(){
  $('timer').textContent=formatTime(state.elapsed);
  $('score-timer').textContent=formatTime(score.totalMs);
  $('penalty-count').textContent=`+${score.penaltyMs/1000}秒`;$('penalty-count').parentElement.hidden=!score.penaltyMs;
- $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('stock-count').textContent=`残り ${state.deck.length}`;$('stock-pile').classList.toggle('empty',!state.deck.length);
+ $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('stock-count').textContent=state.deck.length;
  renderCaption();
  renderSelection();
 }
@@ -264,7 +263,7 @@ function positionHintButton(){
  // Position it near the selected card, but never clip the 90px touch target
  // against the left or right edge of a narrow viewport.
  if(surface.width&&rect.width){
-  const buttonWidth=92;
+  const buttonWidth=Math.ceil(button.offsetWidth)||116;
   const x=Math.max(5,Math.min(surface.width-buttonWidth-5,rect.right-surface.left-buttonWidth*.53));
   const y=rect.top-surface.top-31;
   button.style.left=`${Math.round(x)}px`;
@@ -280,8 +279,6 @@ function renderSelection(){
  const isRanked=rankedHorseStage(state.stage);
  hint.hidden=!selected||state.complete||level>=(isRanked?1:2)||!!drag?.active;
  hint.querySelector('span').textContent=isRanked?'ヒント +10秒':level===1?'ヒント 2':'ヒント';
- const autoButton=$('auto-place-button');
- autoButton.hidden=!isRanked||!selected||state.complete||!!drag?.active;
  positionHintButton();
 }
 function renderBoard(newId){
@@ -308,7 +305,7 @@ function renderHand(){
 }
 function animateDraw(beforeHand){
  const dealt=state.hand.find(id=>!beforeHand.includes(id));if(!dealt)return;
- const card=$('hand').querySelector(`[data-card="${dealt}"]`),pile=$('stock-pile');
+ const card=$('hand').querySelector(`[data-card="${dealt}"]`),pile=$('stock-count');
  if(!card||typeof card.animate!=='function'||!pile?.getBoundingClientRect)return;
  const start=pile.getBoundingClientRect(),end=card.getBoundingClientRect();
  const dx=start.left+start.width/2-end.left-end.width/2,dy=start.top+start.height/2-end.top-end.height/2;
@@ -357,24 +354,6 @@ function revealHint(){
  renderHint();renderStats();persist();
 }
 $('hint-button').addEventListener('click',revealHint);
-$('auto-place-button').addEventListener('click',()=>{
- if(!selected||!rankedHorseStage(state.stage))return;
- const move=findCorrectPlacement(state,selected);
- if(!move){say('この馬はまだ場につながりません。別のカードを先に置いてください。',true);return;}
- confirmSheet('自動で配置しますか？',`${escape(person(selected).name)}を正しい位置に置きます。タイムに+45秒かかります。`,'auto-place-confirm','配置する');
-});
-function confirmAutoPlace(){
- if(!selected||!rankedHorseStage(state.stage))return;
- const move=findCorrectPlacement(state,selected);
- if(!move){closeDialog();say('この馬はまだ配置できません。',true);return;}
- const beforeHand=[...state.hand];
- const outcome=place(state,move.cardId,move.anchorId,move.relation,{auto:true});
- if(!outcome.ok){closeDialog();say('自動配置に失敗しました。',true);return;}
- state.positions=layoutFamily(state,{minimizeCrossings:true});selected=null;lineFocus=null;closeDialog();clearTargets();
- renderBoard(move.cardId);renderHand();animateDraw(beforeHand);renderStats();renderHint();fit(true);persist();
-
- if(state.complete)completeGame();
-}
 function completeGame(){
  const score=horseScore(state);
  const difficulty=randomDescriptorForStage(state.stage)?.difficulty;
@@ -526,7 +505,6 @@ function results(){
    <span>実プレイ時間</span><span>${formatTime(score.timeMs)}</span>
    <span>ヒント（${score.hints}頭）</span><span>+${score.hintMs/1000}秒</span>
    <span>誤回答（${score.errors}回）</span><span>+${score.mistakeMs/1000}秒</span>
-   <span>自動配置（${score.autoCount}頭）</span><span>+${score.autoMs/1000}秒</span>
   </div></details>
   <div class="sheet-actions">${sheetBtn('close','盤面を見る','secondary')}${primary}</div>
   <div class="sheet-links">${links}</div>`,'','result');

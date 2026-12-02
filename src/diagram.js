@@ -264,5 +264,5 @@ export function renderGeometry(diagram,{scale=1,focus=null}={}){
 }
 export function diagramSvg(diagram,options={}){
  const geometry=renderGeometry(diagram,options),scale=Math.max(.18,options.scale||1),path=p=>`M${p.a.x} ${p.a.y} L${p.b.x} ${p.b.y}`;
- return geometry.networks.map(net=>`<g class="family-network ${net.kind}${net.focused?' focused':''}${net.dimmed?' dimmed':''}"><path class="family-wire" d="${net.pieces.map(path).join(' ')}" vector-effect="non-scaling-stroke"/>${net.junctions.map(p=>`<circle class="connection-dot" cx="${p.x}" cy="${p.y}" r="${3.1/scale}"/>`).join('')}${net.label?`<text x="${net.label.x}" y="${net.label.y}" text-anchor="middle">${net.label.text}</text>`:''}</g>`).join('');
+ return geometry.networks.map(net=>`<g class="family-network ${net.kind}${net.focused?' focused':''}${net.dimmed?' dimmed':''}"><path class="family-wire" d="${net.pieces.map(path).join(' ')}" vector-effect="non-scaling-stroke"/>${net.label?`<text x="${net.label.x}" y="${net.label.y}" text-anchor="middle">${net.label.text}</text>`:''}</g>`).join('');
 }

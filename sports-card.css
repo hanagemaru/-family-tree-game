@@ -587,3 +587,14 @@ dialog#modal.confirm-sheet #modal-close,dialog#modal.result-sheet #modal-close{d
 .level-dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#F2C14E;vertical-align:middle}
 .complete-label{white-space:nowrap;font-size:20px}
 .complete-actions .sheet-btn{white-space:nowrap;padding:0 14px;font-size:14.5px}
+
+/* Deck count lives in the status row; the hand uses the full width. */
+body.playing #game-screen .stats .stock-line{display:block;font-size:11px;color:#E3EEE6}
+body.playing #game-screen .stats .stock-line b{font-family:var(--font-num);font-weight:800}
+body.playing #game-screen .hand-track{gap:0}
+body.playing #game-screen #hint-button.card-hint-button,body.playing #game-screen #hint-button.card-hint-button span{white-space:nowrap}
+.menu-sheet button:focus-visible,.menu-sheet a:focus-visible{outline:2px solid #2D6A3A;outline-offset:-4px}
+dialog#modal:focus,dialog#modal:focus-visible{outline:none}
+body.playing #game-screen #hint-button{width:auto!important;min-width:0!important;padding:6px 14px!important}
+body.playing #game-screen .hand-track{padding-inline:10px}
+body.playing #game-screen .stats .stock-line b{color:#F6FAF4!important}

@@ -72,7 +72,7 @@ body:not(.playing) .home-picker-label{
 }
 body:not(.playing) .home-start-panel .difficulty-picker{
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
- gap:9px;margin:0;
+ gap:9px;margin:0 0 22px;
 }
 body:not(.playing) .home-start-panel .difficulty-option{
  min-width:0;min-height:54px;padding:9px 4px;
@@ -192,4 +192,3 @@ body:not(.playing) a:focus-visible{
 
 /* Contrast regression protection: older sport theme had a dark .brand>span rule. */
 body:not(.playing) .app-header .brand>span:last-child{color:#F7FAFC}
-body:not(.playing) .difficulty-picker{margin-bottom:18px}

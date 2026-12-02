@@ -51,30 +51,6 @@ test('wrong relation costs 15 seconds; one hint costs 10 once; then correct answ
  assert.equal(app.$('placed-count').textContent,'2');
  assert.equal(horseScore({...session(app),stage:stage(app)}).penaltyMs,25_000);
 });
-test('automatic placement costs 45 seconds total, not 45+10 after hint',async t=>{
- const app=await setup(t),m=move(app);select(app,m.cardId);
- app.$('hint-button').click();
- assert.equal(app.$('penalty-count').textContent,'+10秒');
- const auto=app.$('auto-place-button');assert.equal(auto.disabled,false);auto.click();
- assert.equal(app.$('placed-count').textContent,'1');
- const confirm=app.$('modal-content').querySelector('[data-action="auto-place-confirm"]');assert.ok(confirm);confirm.click();
- assert.equal(app.$('placed-count').textContent,'2');
- assert.equal(app.$('penalty-count').textContent,'+45秒');
- assert.ok(session(app).autoPlacedIds.includes(m.cardId));
-});
-test('an unconnectable hand card is not automatically placed',async t=>{
- const app=await setup(t);
- const saved={...session(app),stage:stage(app)};
- const blocked=saved.hand.find(id=>!saved.placed.some(anchor=>relations(saved.stage.people.find(x=>x.id===id),saved.stage.people.find(x=>x.id===anchor)).length));
- if(blocked){
-  select(app,blocked);
-  const before=session(app).placed.length;
-  assert.equal(app.$('auto-place-button').hidden,false,'the button looks the same for every selected card');
-  app.$('auto-place-button').click();
-  app.$('modal-content').querySelector('[data-action="auto-place-confirm"]')?.click();
-  assert.equal(session(app).placed.length,before);
- }
-});
 test('outside tap dismisses only the relation picker, with selection and score unchanged',async t=>{
  const app=await setup(t),m=move(app);select(app,m.cardId);
  const node=app.$('nodes').querySelector('[data-node="'+m.anchorId+'"]');
