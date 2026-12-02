@@ -103,8 +103,7 @@ test('outside tap dismisses only the relation picker, with selection and score u
  app.$('menu-button').click();
  assert.equal(modal.open,true);
  modal.fire('click',{clientX:80,clientY:80});
- assert.equal(modal.open,true,'backdrop tap does not dismiss other dialogs');
- app.$('modal-close').click();
+ assert.equal(modal.open,false,'backdrop tap dismisses sheets');
 });
 test('timer pauses in menu and accrues while choosing a relation',async t=>{
  const app=await setup(t),m=move(app);select(app,m.cardId);
@@ -119,7 +118,8 @@ test('all 12 horses can be completed via the real game UI and a score breakdown 
  assert.equal(session(app).complete,true);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
  assert.match(app.$('modal-content').textContent,/タイム/);
- assert.ok(app.$('modal-content').querySelector('[data-action="ranking-submit"]'));
+ assert.ok(app.$('modal-content').querySelector('.result-time'),'result sheet shows the time');
+ assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null,'no registration where online ranking is unavailable');
  assert.equal(app.$('penalty-count').textContent,'+0秒');
  const best=app.storage().best['v6:normal'];assert.ok(best);assert.equal(best.totalMs,horseScore(session(app)).totalMs);
 });
@@ -145,6 +145,5 @@ test('reloading resumes the original seed and cards; next puzzle uses a differen
 });
 test('leaderboard in direct static preview is transparent about being unavailable',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
- app.$('stage-list').querySelector('[data-rank-view]').click();
- assert.match(app.$('modal-content').textContent,/本番公開後/);
+ assert.equal(app.$('stage-list').querySelector('[data-rank-view]'),null,'no ranking button where it cannot work');
 });
