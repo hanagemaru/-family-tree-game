@@ -21,7 +21,7 @@ test('both parents create one couple junction, not two independent child lines',
 test('one visible parent works; the other parent automatically joins that family',()=>{
  const stage=stages[0],state=newGame(stage);state.placed=['hidetada','iemitsu'];state.positions=layoutFamily(state);let d=assertGeometry(state);assert.equal(d.networks[0].kind,'parent');state.placed.push('go');state.positions=layoutFamily(state);d=assertGeometry(state);assert.equal(d.networks.length,1);assert.equal(d.networks[0].kind,'couple');
 });
-test('horse parent pair is not labeled as a marriage',()=>{const d=assertGeometry(full(stages[1]));assert.equal(d.networks.find(n=>n.id==='family:sunday|wind').label.text,'父母の組');assert.ok(!diagramSvg(d).includes('夫婦'));});
+test('parent pairs carry no text label',()=>{const d=assertGeometry(full(stages[1]));assert.equal(d.networks.find(n=>n.id==='family:sunday|wind').label,null);assert.ok(!diagramSvg(d).includes('夫婦')&&!diagramSvg(d).includes('父母の組'));});
 test('perpendicular crossing has a gap and no new connection dot',()=>{
  const d={networks:[net('h',{x:-30,y:0},{x:30,y:0}),net('v',{x:0,y:-30},{x:0,y:30})]},g=renderGeometry(d);assert.equal(g.crossings.length,1);assert.ok(g.networks.every(n=>n.junctions.length===0));assert.equal(g.networks[0].pieces.length,2);assert.equal(g.networks[1].pieces.length,1);
 });
