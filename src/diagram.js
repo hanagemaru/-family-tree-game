@@ -160,6 +160,32 @@ export function layoutFamily(state,{minimizeCrossings=false}={}){
    if(!choice)break;
    points[choice.id].x=choice.x;incumbent=nextBest;
   }
+  // Centering: pull each card toward the midpoint of its parents, and each parent toward the middle of its children.
+  // Rows keep their left-to-right order and a one-slot gap (pool-adjacent-violators), so cards never overlap.
+  {
+   const rowsByY=new Map();for(const id of state.placed){const y=points[id].y;if(!rowsByY.has(y))rowsByY.set(y,[]);rowsByY.get(y).push(id);}
+   const desires=()=>{const want=new Map(state.placed.map(id=>[id,[]]));
+    for(const family of groups){if(family.parents.some(id=>!points[id]))continue;
+     const joint=family.parents.reduce((sum,id)=>sum+points[id].x,0)/family.parents.length;
+     for(const child of family.children)want.get(child)?.push(joint);
+     if(family.children.length){const mean=family.children.reduce((sum,id)=>sum+points[id].x,0)/family.children.length;
+      const sorted=[...family.parents].sort((a,b)=>points[a].x-points[b].x);
+      sorted.forEach((id,i)=>want.get(id)?.push(mean+(sorted.length===2?(i?1:-1)*STEP_X/2:0)));}}
+    return want;};
+   const place=(ids,targets)=>{const order=[...ids].sort((a,b)=>points[a].x-points[b].x);
+    const y=order.map((id,i)=>targets.get(id)-i*STEP_X),blocks=[];
+    y.forEach(v=>{blocks.push({sum:v,n:1});while(blocks.length>1){const b=blocks[blocks.length-1],a=blocks[blocks.length-2];if(a.sum/a.n<=b.sum/b.n)break;a.sum+=b.sum;a.n+=b.n;blocks.pop();}});
+    let i=0;for(const b of blocks)for(let k=0;k<b.n;k++,i++)points[order[i]].x=b.sum/b.n+i*STEP_X;};
+   let best=geometryCost(points),bestX=Object.fromEntries(state.placed.map(id=>[id,points[id].x]));
+   for(let pass=0;pass<14;pass++){
+    const want=desires(),targets=new Map();
+    for(const [id,list] of want)targets.set(id,list.length?list.reduce((a,b)=>a+b,0)/list.length:points[id].x);
+    for(const ids of rowsByY.values())place(ids,targets);
+    const cost=geometryCost(points);
+    if(improves(cost,best)){best=cost;bestX=Object.fromEntries(state.placed.map(id=>[id,points[id].x]));}
+   }
+   for(const id of state.placed)points[id].x=bestX[id];
+  }
   return points;
  }
  return coordinates();

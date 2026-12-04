@@ -77,7 +77,7 @@ function randomStageCard(){
   best?'<div class="home-best-row"><span>自己ベスト</span><strong>'+bestText+'</strong></div>':'',
   randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p><button type="button" class="home-new-button" data-reload>再読み込み</button>':'',
   '<button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>'+
-    (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'<span aria-hidden="true">→</span></button>',
+    (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'</button>',
   resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題</button>':'',
   finished?'<button type="button" class="home-new-button" data-last-result>前回の結果</button>':'',
   onlineRankingEnabled?'<button type="button" class="home-ranking-button" data-rank-view>ランキングを見る</button>':'',
