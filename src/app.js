@@ -250,7 +250,7 @@ function renderStats(){
  $('timer').textContent=formatTime(state.elapsed);
  $('score-timer').textContent=formatTime(score.totalMs);
  $('penalty-count').textContent=`+${score.penaltyMs/1000}秒`;$('penalty-count').parentElement.hidden=!score.penaltyMs;
- $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();$('stock-count').textContent=state.deck.length;
+ $('mistake-count').textContent=state.mistakes;$('hint-count').textContent=hintCount();
  renderCaption();
  renderSelection();
 }
@@ -305,7 +305,7 @@ function renderHand(){
 }
 function animateDraw(beforeHand){
  const dealt=state.hand.find(id=>!beforeHand.includes(id));if(!dealt)return;
- const card=$('hand').querySelector(`[data-card="${dealt}"]`),pile=$('stock-count');
+ const card=$('hand').querySelector(`[data-card="${dealt}"]`),pile=$('placed-count');
  if(!card||typeof card.animate!=='function'||!pile?.getBoundingClientRect)return;
  const start=pile.getBoundingClientRect(),end=card.getBoundingClientRect();
  const dx=start.left+start.width/2-end.left-end.width/2,dy=start.top+start.height/2-end.top-end.height/2;
