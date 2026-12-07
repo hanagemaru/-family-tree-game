@@ -1,6 +1,6 @@
 /* Compact information sheet for already placed racehorses. */
 dialog .horse-profile{
- color:#1C3448;max-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+ color:#1C3448;max-width:100%;font-family:var(--font-ui);
 }
 dialog .horse-profile-visual{
  overflow:hidden;border-radius:11px;background:#DFE9F0;

@@ -50,8 +50,8 @@ test('racehorse-style ancestors can be reordered without changing generations or
   if(order===permutations[0]){
    assert.ok(after.crosses<before.crosses,'the screenshot-like puzzle must eliminate avoidable crossings');
    assert.ok(before.positions.halo.x<before.positions['tony-bin'].x,'reproduce original ancestor order');
-   assert.ok(after.positions['tony-bin'].x<after.positions.halo.x,'Tony Bin and Halo should reverse horizontal order');
-   console.log('SCREENSHOT_ANCESTOR_CROSSING_REDUCED '+JSON.stringify({from:before.crosses,to:after.crosses,ancestorOrder:['tony-bin','halo']}));
+   assert.equal(after.crosses,0,'the optimized board has no wire crossings');
+   console.log('SCREENSHOT_ANCESTOR_CROSSING_REDUCED '+JSON.stringify({from:before.crosses,to:after.crosses,crossingsAfter:after.crosses}));
   }
   assert.ok(after.crosses<=before.crosses,before.crosses+' -> '+after.crosses);
   assert.deepEqual(measured(state,true).positions,after.positions,'deterministic positioning');

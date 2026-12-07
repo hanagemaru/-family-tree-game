@@ -5,15 +5,15 @@
  * Main gameplay only; the historical and horse stages share these controls.
  */
 body.playing #game-screen {
- --sport-ink:#172C41;
- --sport-ink-soft:#39536A;
+ --sport-ink:#1E3328;
+ --sport-ink-soft:#3F574B;
  --sport-paper:#F6F8F9;
- --sport-accent:#E77848;
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+ --sport-accent:#E0AE3A;
+ font-family:var(--font-ui);
 }
 body.playing #game-screen .game-heading {
- background:#172A3D;
- border-bottom:1px solid #304459;
+ background:#1D3027;
+ border-bottom:1px solid #35493F;
  padding:8px 16px 6px;
  flex-basis:50px;
 }
@@ -22,18 +22,13 @@ body.playing #game-screen .game-heading h1 {
  font-family:inherit;font-size:16px;font-weight:850;
  letter-spacing:-.035em;
 }
-body.playing #game-screen .game-heading:before{
- content:"";height:26px;width:5px;flex:0 0 5px;
- margin-right:7px;background:#F48B5B;
- transform:skewX(-12deg);
-}
 body.playing #game-screen #menu-button {
  border:1px solid #54687B;border-radius:9px;
- background:#213A51;color:#F3F6F8;
+ background:#284134;color:#F3F6F8;
  height:36px;width:36px;min-height:36px;
 }
 body.playing #game-screen .stats {
- background:#172A3D;flex-basis:29px;
+ background:#1D3027;flex-basis:29px;
  padding:0 17px 5px;color:#CAD8E3;
  font-size:12px;font-weight:700;
 }
@@ -41,13 +36,13 @@ body.playing #game-screen .stats b {
  color:#FFFFFF;font-weight:900;
  font-size:17px;letter-spacing:-.03em;
 }
-body.playing #game-screen .stats>span:nth-child(2) b{color:#FFAE8F}
+body.playing #game-screen .stats>span:nth-of-type(2) b{color:#FFAE8F}
 body.playing #game-screen .progress{
- flex-basis:4px;height:4px;background:#304A60;
+ flex-basis:4px;height:4px;background:#364E42;
 }
-body.playing #game-screen #progress-fill{background:#F48B5B}
+body.playing #game-screen #progress-fill{background:#F2C14E}
 body.playing #game-screen .play-layout{
- background:#273C52;
+ background:#2D4338;
  box-shadow:none;
 }
 body.playing #game-screen .play-layout:before {
@@ -79,8 +74,8 @@ body.playing #game-screen #board .board-tools .text-button{
 body.playing #game-screen .hand-section{
  width:100%;max-width:730px;
  padding:8px 14px max(9px,env(safe-area-inset-bottom));
- background:linear-gradient(180deg,#172B41,#152639);
- border-top:3px solid #F48B5B;
+ background:linear-gradient(180deg,#1E3328,#1B2D24);
+ border-top:0;
  isolation:isolate;
 }
 body.playing #game-screen .hand-track{gap:5px}
@@ -90,7 +85,7 @@ body.playing #game-screen .stock-cards{width:38px;height:58px;filter:none}
 body.playing #game-screen .stock-sheet{
  width:36px;height:53px;border:2px solid #6D90AA;
  border-radius:5px;
- background:#31516A;
+ background:#395647;
  box-shadow:none;
 }
 body.playing #game-screen .stock-top:before{
@@ -111,11 +106,11 @@ body.playing #game-screen #board .table-card,
 #drag-ghost {
  --sport-card:#59758B;
  --sport-pale:#D8E5EE;
- --sport-shadow:#2E465B;
+ --sport-shadow:#344A3F;
 }
 body.playing #game-screen .hand-card.sex-male,
 body.playing #game-screen #board .table-card.sex-male,
-#drag-ghost.sex-male{--sport-card:#2E68AE;--sport-pale:#CBE0F3;--sport-shadow:#244E7D}
+#drag-ghost.sex-male{--sport-card:#2E68AE;--sport-pale:#CBE0F3;--sport-shadow:#34614A}
 body.playing #game-screen .hand-card.sex-female,
 body.playing #game-screen #board .table-card.sex-female,
 #drag-ghost.sex-female{--sport-card:#B45276;--sport-pale:#F0D7E2;--sport-shadow:#85465C}
@@ -150,14 +145,6 @@ body.playing #game-screen .hand-card:after,
 body.playing #game-screen #board .table-card:before,
 body.playing #game-screen #board .table-card:after{
  display:none!important;content:none!important;
-}
-body.playing #game-screen .hand-card .card-corner,
-body.playing #game-screen #board .table-card .card-corner{
- z-index:4;left:6px;top:6px;
- font-family:Impact,"Arial Narrow",system-ui,sans-serif;
- font-size:11px;font-weight:850;letter-spacing:0;
- color:var(--sport-card);
- text-shadow:none;
 }
 body.playing #game-screen .hand-card .card-sex,
 body.playing #game-screen #board .table-card .card-sex{
@@ -203,8 +190,8 @@ body.playing #game-screen #board .table-card.horse .card-name{
  border-top:2px solid var(--sport-card);
  background:transparent!important;
  box-shadow:none!important;
- color:#15283D!important;text-shadow:none!important;
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif!important;
+ color:#1C3026!important;text-shadow:none!important;
+ font-family:var(--font-ui)!important;
  font-size:11px;font-weight:850;line-height:1.19;
  letter-spacing:-.06em;word-break:normal;overflow-wrap:anywhere;
  text-align:center;
@@ -264,8 +251,8 @@ body.playing #game-screen #hint-button.card-hint-button{
  position:absolute;z-index:20;
  display:flex;align-items:center;justify-content:center;gap:4px;
  width:92px;min-width:92px;height:44px;min-height:44px;
- padding:6px 11px;border:2px solid #1B3348;border-radius:9px;
- background:#F8D777;color:#172D3E;
+ padding:6px 11px;border:2px solid #22392E;border-radius:9px;
+ background:#F8D777;color:#1D3127;
  font-size:12px;font-weight:850;white-space:nowrap;
  box-shadow:0 3px 0 #A68737,0 7px 13px #0A20365E;
  touch-action:manipulation;
@@ -276,7 +263,7 @@ body.playing #game-screen #hint-button.card-hint-button svg{
 body.playing #game-screen #hint-button.card-hint-button::after{
  content:"";position:absolute;right:22px;bottom:-7px;
  width:10px;height:10px;background:#F8D777;
- border-right:2px solid #1B3348;border-bottom:2px solid #1B3348;
+ border-right:2px solid #22392E;border-bottom:2px solid #22392E;
  transform:rotate(45deg);pointer-events:none;
 }
 body.playing #game-screen #hint-button.card-hint-button:active{
@@ -289,28 +276,15 @@ body.playing #game-screen .hand-section .hint-box{
  margin:0;padding:11px 14px;
  border:1px solid #A4B6C4;border-left:5px solid #E4A747;
  border-radius:8px;
- background:#F6F8F9;color:#1C3349;
+ background:#F6F8F9;color:#233A2E;
  box-shadow:0 5px 16px #122C3F65;
  font-size:12px;line-height:1.65;
 }
 body.playing #game-screen .hand-section .hint-box small{
  color:#52677B;
 }
-/* Directional slot feedback remains functional without glitter/glow. */
-body.playing #game-screen #board #drag-preview{
- border-color:#BBD9E5;background:#2A4B61A8;
- box-shadow:0 1px 0 #132B3A;color:#F2F6F8;
-}
-body.playing #game-screen #board #drag-preview.over-slot{
- border-color:#FAD77C;background:#405A67;
- box-shadow:0 0 0 2px #D1B269A8;
-}
-body.playing #game-screen #board #drag-preview.armed{
- border-color:#D5FFAA;background:#E0F5C7;
- color:#193648;box-shadow:0 0 0 2px #80B98E;
-}
 body.playing #game-screen .status{
- background:#1B344C;border:1px solid #6C859A;color:#F4F8FA;
+ background:#233C2F;border:1px solid #6C859A;color:#F4F8FA;
  box-shadow:0 5px 14px #15293C77;
 }
 body.playing .placement-dialog .relation-choice,
@@ -331,12 +305,12 @@ body.playing #game-screen .button {
 /* Dialogs also use the sport UI; neutral panels, not parchment or gold. */
 body.playing dialog.placement-dialog{
  border:1px solid #AFC4D3;border-radius:14px;
- background:#F1F5F7;color:#1B3248;
+ background:#F1F5F7;color:#22392E;
  box-shadow:0 16px 36px #1425386E;
 }
 body.playing dialog.placement-dialog .relation-choice{
  background:#FFFFFF;border:2px solid #B4C7D5;
- border-radius:10px;color:#203B54;
+ border-radius:10px;color:#284335;
  box-shadow:0 3px 0 #91A6B64D;
  font-weight:800;
 }
@@ -347,25 +321,25 @@ body.playing dialog.placement-dialog .relation-choice:active{
 }
 body.playing dialog.placement-dialog .relation-choice small{color:#577084}
 body.playing dialog.placement-dialog #modal-close{
- background:#DDE6EC;color:#253B4E;border-radius:8px;
+ background:#DDE6EC;color:#2B3F35;border-radius:8px;
 }
 
 /* Carry the same identity to the stage-selection screen, without turning the
    landing page into a full-bleed illustration or a splash advertisement. */
 :root{
- --green:#28649A;--gold:#C57748;--ink:#1B3448;
+ --green:#28649A;--gold:#C57748;--ink:#22392E;
  --muted:#61758A;--line:#D8E1E7;--paper:#F3F6F8;
 }
 body:not(.playing) .brand .brand-mark{
  border-radius:8px;background:#275D92;color:#FFFFFF;
 }
 body:not(.playing) .brand>span{
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
- font-weight:850;letter-spacing:-.03em;color:#20384B;
+ font-family:var(--font-ui);
+ font-weight:850;letter-spacing:-.03em;color:#263C31;
 }
 #home-screen .intro h1{
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
- font-weight:850;letter-spacing:-.04em;color:#1B3448;
+ font-family:var(--font-ui);
+ font-weight:850;letter-spacing:-.04em;color:#22392E;
 }
 #home-screen .stage-card{
  border:1px solid #D2DEE7;border-bottom:3px solid #A5BACA;
@@ -383,12 +357,12 @@ body:not(.playing) .brand>span{
 #home-screen .stage-art:before,
 #home-screen .stage-art:after{display:none}
 #home-screen .stage-card h3{
- font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
+ font-family:var(--font-ui);
  font-weight:850;letter-spacing:-.035em;
 }
 #home-screen .stage-card .button{
  background:#285F93;border-radius:8px;
- font-weight:750;box-shadow:0 2px 0 #173F69;
+ font-weight:750;box-shadow:0 2px 0 #26503B;
 }
 #home-screen .stage-card .tag{
  background:#E7EEF4;color:#396B93;border-radius:4px;font-weight:750;
@@ -425,9 +399,202 @@ body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 #drag-ghost.horse .card-art .card-birth-year{
  position:absolute!important;bottom:3px!important;right:3px!important;
  display:block!important;z-index:4!important;
- background:#F8FAF9F2!important;color:#172C41!important;
+ background:#F8FAF9F2!important;color:#1E3328!important;
  padding:2px 3px!important;border-radius:3px!important;
- font:700 10px/1.1 -apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif!important;
+ font:700 10px/1.1 var(--font-ui)!important;
  white-space:nowrap!important;letter-spacing:0!important;
  box-shadow:0 1px 2px #172C4140!important;
 }
+
+/* Identity layer: broadcast-style type, real turf, course rails. */
+:root{
+ /* Digits come from Jost (a Futura-style face loaded for digits only); everything else from Noto Sans JP. */
+ --font-ui:"Jost","Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+ --font-name:"M PLUS 1","Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
+ --font-num:var(--font-ui);
+ --turf:#2d6a3a;
+}
+body,body.playing #game-screen,body:not(.playing){font-family:var(--font-ui)}
+/* Race-broadcast telop: heavy gothic. */
+body.playing #game-screen .game-heading h1,
+body:not(.playing) .app-header .brand>span:last-child{
+ font-family:var(--font-ui);font-weight:800;letter-spacing:0;
+}
+body.playing #game-screen .game-heading h1{font-size:17px}
+body.playing #game-screen .stats b{font-family:var(--font-ui);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
+/* Turf: even short grass with fine blades and soft uneven patches; no stripes. */
+body.playing #game-screen .play-layout{
+ background-color:var(--turf);
+ background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .25 0 0 0 0 .1 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23m)'/%3E%3C/svg%3E"),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .95 0 0 0 0 .6 0 0 0 1.4 -.62'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+ box-shadow:inset 0 0 60px #04140a99;
+}
+body.playing #game-screen .play-layout:before{background:none}
+body.playing #game-screen .board-paper{opacity:0;background:none}
+/* Lines: white with a dark green outline so they stay visible on turf. */
+body.playing #game-screen #edges path,
+body.playing #game-screen #edges .spouse,
+body.playing #game-screen #edges .sibling{stroke:#F6FAF4;stroke-width:2.4}
+body.playing #game-screen #edges .family-wire{filter:drop-shadow(0 0 1.5px #06220f) drop-shadow(0 0 1px #06220f)}
+body.playing #game-screen #edges .family-network.focused .family-wire{stroke:#FFE08A;stroke-width:3}
+body.playing #game-screen #edges .connection-dot{fill:#FFE08A;stroke:#0d3a1c;stroke-width:1.4}
+body.playing #game-screen #edges text{fill:#F6FAF4;font-family:var(--font-ui);font-weight:800;paint-order:stroke;stroke:#0d3a1c;stroke-width:3px}
+body.playing #game-screen .card-name,
+body.playing #game-screen #board .table-card .card-name,
+body.playing #game-screen #board .table-card.horse .card-name,
+body.playing #game-screen .hand-card .card-name{font-family:var(--font-ui);font-weight:800}
+
+/* Race-broadcast telop language: frame-color number chips, dark translucent bars, slanted blue tab. */
+body.playing #game-screen .card-name,
+body.playing #game-screen #board .table-card .card-name,
+body.playing #game-screen #board .table-card.horse .card-name,
+body.playing #game-screen .hand-card .card-name,
+body.playing #game-screen .hand-card.horse .card-name{
+ font-family:var(--font-name)!important;font-weight:800;letter-spacing:0;
+ background:transparent!important;color:#1C3026!important;
+}
+/* Telop: translucent white bands, light type with a dark outline-shadow. */
+body.playing #game-screen .game-heading,
+body.playing #game-screen .stats{
+ background-color:#1d3027;
+ background-image:linear-gradient(180deg,#ffffff2b,#ffffff14);
+}
+body.playing #game-screen .game-heading{border-bottom:1px solid #ffffff22}
+
+body.playing #game-screen .stats b,
+body.playing #game-screen #placed-count,
+body.playing #game-screen .hand-card .card-birth-year,
+body.playing #game-screen #board .table-card .card-birth-year{font-family:var(--font-num);font-weight:700}
+body.playing #game-screen .stats b{
+ letter-spacing:.01em;
+ text-shadow:1.5px 1.5px 0 #0c2417,-1px -1px 0 #0c2417,1px -1px 0 #0c2417,-1px 1px 0 #0c2417,0 3px 4px #000a;
+}
+body.playing #game-screen .stats small,body.playing #game-screen .stats{color:#E3EEE6;text-shadow:0 1px 2px #000a}
+body.playing #game-screen #score-timer{color:#EEE9A6;font-size:24px}
+body.playing #game-screen #penalty-count{color:#B4DDF4}
+body.playing #game-screen #placed-count{color:#fff;font-size:20px}
+
+/* Silhouette color follows the horse's coat; unknown coats keep the sex color. */
+.coat-bay{--coat:#8a5632}.coat-dark-bay{--coat:#4b3426}.coat-blue-bay{--coat:#2f2b2c}.coat-black{--coat:#1c1c22}
+.coat-chestnut{--coat:#b8672b}.coat-dark-chestnut{--coat:#74401f}.coat-grey{--coat:#aab2b8}.coat-white{--coat:#f4f4f1}
+body.playing #game-screen .hand-card .card-art svg,
+body.playing #game-screen #board .table-card .card-art svg,
+body.playing #game-screen .hand-card.horse .card-art svg,
+body.playing #game-screen #board .table-card.horse .card-art svg,
+#drag-ghost .card-art svg{fill:var(--coat,var(--sport-card))!important}
+.coat-grey .card-art svg,.coat-white .card-art svg{stroke:#68737b;stroke-width:1.4}
+
+/* Play screen: no title header; the menu button lives in the status row. */
+.game-heading[hidden]{display:none!important}
+body.playing #game-screen .stats{
+ flex-basis:auto;display:flex;align-items:center;gap:12px;padding:8px 14px 8px;
+}
+body.playing #game-screen .stats #menu-button{
+ order:-1;flex:0 0 auto;margin:0;
+}
+body.playing #game-screen .stats .score-main{margin-right:auto}
+
+/* Menu: a plain list on a turf-green tinted sheet. */
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+dialog#modal.menu-sheet{
+ position:fixed;inset:auto 0 max(9px,env(safe-area-inset-bottom));margin:0 auto;
+ width:min(420px,calc(100% - 18px));max-height:80dvh;padding:6px 20px 8px;
+ background:#F1F5EE;color:#17301F;border:0;border-radius:18px;
+ box-shadow:0 12px 40px #04140a88;
+}
+dialog#modal.menu-sheet #modal-content{padding:0}
+.menu-sheet .menu-list{display:grid}
+.menu-sheet .menu-row{
+ display:flex;align-items:center;width:100%;min-height:56px;padding:0 2px;margin:0;
+ background:transparent;border:0;border-bottom:1px solid #D3DDD0;border-radius:0;box-shadow:none;
+ color:#17301F;font:700 17px/1.3 var(--font-ui);text-align:left;text-decoration:none;
+}
+.menu-sheet .menu-row:active{background:#E3ECDF}
+.menu-sheet .menu-danger{color:#A23B2C}
+.menu-sheet .menu-foot{display:flex;flex-wrap:wrap;gap:4px 20px;padding:14px 2px 6px}
+.menu-sheet .menu-foot>*{background:transparent;border:0;padding:6px 0;margin:0;color:#52695A;font:500 13px/1.3 var(--font-ui);text-decoration:none}
+dialog#modal.menu-sheet #modal-close{
+ display:block;width:100%;min-height:44px;margin:0;padding:8px;background:transparent;border:0;box-shadow:none;
+ color:#52695A;font:700 14px/1 var(--font-ui);
+}
+dialog#modal.menu-sheet::backdrop{background:#04140a88}
+
+/* Header: mark + wordmark; the menu button sits at the same spot on home and in play. */
+body:not(.playing) .app-header .brand .brand-mark{width:30px;height:30px;flex:0 0 30px;border-radius:7px}
+body:not(.playing) .app-header .brand{gap:10px}
+body.playing #game-screen .stats{padding:10px 16px;min-height:64px;gap:10px}
+body.playing #game-screen .stats #menu-button{
+ order:99;width:44px;height:44px;min-height:44px;margin:0 0 0 4px;border:1px solid #6E9A7A;border-radius:11px;
+ background:#284134;color:#F8FBFD;font-size:20px;font-weight:800;line-height:1;padding:0;display:grid;place-items:center;
+}
+body.playing #game-screen .hand-section{border-top:0}
+body.playing #game-screen .hand-footer{justify-content:flex-end}
+/* Zoomed-out cards keep exactly the same geometry; only the name gets a little larger.
+ * (A taller name box used to push the divider line up into the picture and year label.) */
+body.playing #game-screen #board.overview .table-card .card-name,
+body.playing #game-screen #board.overview .table-card.horse .card-name{
+ font-size:12px;line-height:1.1;min-height:30px;max-height:30px;padding:2px 1px 1px;overflow:hidden;
+}
+
+/* ===== Sheets: one system for menu, confirmations, results, info ===== */
+dialog#modal.menu-sheet{flex-direction:column;max-height:min(86dvh,720px);padding:4px 20px 6px}
+dialog#modal.menu-sheet[open]{display:flex}
+dialog#modal.menu-sheet #modal-content{overflow-y:auto;min-height:0;flex:1 1 auto;padding:0 0 4px;overscroll-behavior:contain}
+dialog#modal.menu-sheet::backdrop{background:#04140a66;backdrop-filter:none}
+dialog#modal.result-sheet::backdrop{background:#04140a26}
+dialog#modal.confirm-sheet #modal-close,dialog#modal.result-sheet #modal-close{display:none}
+.menu-sheet h2{margin:16px 0 8px;font:800 20px/1.4 var(--font-ui);color:#17301F;text-wrap:balance}
+.menu-sheet h3{margin:18px 0 6px;font:800 15px/1.4 var(--font-ui);color:#17301F}
+.menu-sheet p,.menu-sheet li{font:500 14.5px/1.75 var(--font-ui);color:#3F5547;text-wrap:pretty;line-break:strict}
+.menu-sheet p{margin:0 0 14px}
+.menu-sheet ol,.menu-sheet ul{margin:0 0 12px;padding-left:1.3em}
+.menu-sheet p.scope{font-size:13px;color:#52695A}
+.menu-sheet a{color:#1F6B3A;text-underline-offset:3px}
+.sheet-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:18px 0 6px}
+.sheet-btn{min-height:50px;padding:0 12px;border:0;border-radius:12px;font:800 16px/1.2 var(--font-ui);cursor:pointer}
+.sheet-btn.primary{background:#F2C14E;color:#1D2F27;box-shadow:0 3px 0 #A8801F}
+.sheet-btn.secondary{background:#DDE8DA;color:#17301F}
+.sheet-btn.danger{background:#B5392B;color:#fff;box-shadow:0 3px 0 #7D241B}
+.sheet-btn:active{transform:translateY(2px);box-shadow:none}
+.sheet-btn:disabled{opacity:.5}
+.sheet-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;padding:4px 0 2px}
+.sheet-links button{min-height:42px;padding:0 4px;background:transparent;border:0;color:#52695A;font:600 14px/1.3 var(--font-ui);text-decoration:underline;text-underline-offset:3px}
+.sheet-note{color:#52695A}
+.sheet-label{display:block;margin:4px 0 6px;font:700 13px/1.4 var(--font-ui);color:#17301F}
+.sheet-input{width:100%;min-height:50px;padding:0 12px;border:1.5px solid #B4C6B4;border-radius:10px;background:#fff;color:#17301F;font:500 17px/1.2 var(--font-ui)}
+.sheet-input:focus{outline:3px solid #F2C14E;outline-offset:1px}
+.result-hero{display:grid;gap:6px;justify-items:start;padding:18px 0 6px}
+.result-label{font:600 13px/1.3 var(--font-ui);color:#52695A}
+.result-time{font:800 60px/1 var(--font-num);color:#17301F;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.result-badge{padding:3px 10px;border-radius:99px;background:#F2C14E;color:#1D2F27;font:800 13px/1.4 var(--font-ui)}
+.result-sub{font:500 13px/1.4 var(--font-ui);color:#52695A}
+.result-detail{margin:6px 0 0;border-top:1px solid #D3DDD0}
+.result-detail summary{padding:12px 0;font:700 14px/1.3 var(--font-ui);color:#3F5547;cursor:pointer}
+.result-detail .score-breakdown{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:0 0 8px;font:500 14px/1.4 var(--font-ui);color:#17301F}
+.result-detail .score-breakdown span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.rank-tabs{display:flex;gap:6px;margin:2px 0 12px}
+.rank-tab{flex:1;min-height:40px;border:1.5px solid #C0D0BF;border-radius:10px;background:transparent;color:#2F4A3A;font:700 14px/1 var(--font-ui)}
+.rank-tab.on{background:#2D6A3A;border-color:#2D6A3A;color:#fff}
+.menu-sheet .ranking-table{display:grid;margin:0 0 8px}
+.menu-sheet .ranking-row{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;align-items:center;min-height:44px;padding:0 4px;border-bottom:1px solid #D3DDD0;font:600 15px/1.3 var(--font-ui);color:#17301F}
+.menu-sheet .ranking-row.is-you{background:#F2C14E55;border-radius:8px}
+.menu-sheet .ranking-row b{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.complete-actions{display:flex;align-items:center;gap:10px;width:100%;padding:0 6px}
+.complete-label{margin-right:auto;font:800 22px/1 var(--font-num);color:#EEE9A6}
+.complete-actions .sheet-btn{min-height:46px;padding:0 18px;font-size:15px}
+.complete-actions .sheet-btn.secondary{background:#ffffff1f;color:#F6FAF4}
+.level-dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#F2C14E;vertical-align:middle}
+.complete-label{white-space:nowrap;font-size:20px}
+.complete-actions .sheet-btn{white-space:nowrap;padding:0 14px;font-size:14.5px}
+
+/* Deck count lives in the status row; the hand uses the full width. */
+body.playing #game-screen .stats .stock-line{display:block;font-size:11px;color:#E3EEE6}
+body.playing #game-screen .stats .stock-line b{font-family:var(--font-num);font-weight:800}
+body.playing #game-screen .hand-track{gap:0}
+body.playing #game-screen #hint-button.card-hint-button,body.playing #game-screen #hint-button.card-hint-button span{white-space:nowrap}
+.menu-sheet button:focus-visible,.menu-sheet a:focus-visible{outline:2px solid #2D6A3A;outline-offset:-4px}
+dialog#modal:focus,dialog#modal:focus-visible{outline:none}
+body.playing #game-screen #hint-button{width:auto!important;min-width:0!important;padding:6px 14px!important}
+body.playing #game-screen .hand-track{padding-inline:10px}
+body.playing #game-screen .stats .stock-line b{color:#F6FAF4!important}

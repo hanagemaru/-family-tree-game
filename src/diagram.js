@@ -44,19 +44,28 @@ export function layoutFamily(state,{minimizeCrossings=false}={}){
  // crossings are not always captured by the parent/child inversion proxy above.
  // This opt-in pass changes only displayed coordinates, never the shuffled
  // cards, stage IDs, generator scoring, replay, or leaderboard verification.
- if(minimizeCrossings&&state.placed.length>=4){
+ if(minimizeCrossings&&state.placed.length>=3){
   const geometryCost=positions=>{
    const routed=buildDiagram({...state,positions});
    const crossings=renderGeometry(routed).crossings.length;
    const wireLength=routed.networks.reduce((sum,network)=>sum+network.segments.reduce(
     (length,segment)=>length+Math.abs(segment.a.x-segment.b.x)+Math.abs(segment.a.y-segment.b.y),0),0);
-   return {crossings,wireLength};
+   // A wire should meet a card at its center; shifted lanes look accidental.
+   let offCenter=0;
+   for(const network of routed.networks)for(const seg of network.segments)for(const end of [seg.a,seg.b])for(const id of state.placed){const c=positions[id];
+    if(Math.abs(Math.abs(end.y-c.y)-CARD_H/2)<EPS&&Math.abs(end.x-c.x)<=CARD_W/2&&Math.abs(end.x-c.x)>.5)offCenter++;}
+   // A child that is not directly below its parents' joint needs a bent wire.
+   let bends=0;
+   for(const family of groups){if(family.parents.some(id=>!positions[id])||family.parents.length===0)continue;
+    const jointX=family.parents.reduce((sum,id)=>sum+positions[id].x,0)/family.parents.length;
+    for(const child of family.children)if(Math.abs(positions[child].x-jointX)>.5)bends++;}
+   return {crossings,offCenter,bends,wireLength};
   };
-  const improves=(a,b)=>a.crossings<b.crossings||(a.crossings===b.crossings&&a.wireLength<b.wireLength-EPS);
+  const improves=(a,b)=>{for(const key of ['crossings','offCenter','bends'])if(a[key]!==b[key])return a[key]<b[key];return a.wireLength<b.wireLength-EPS;};
   // First compact entire family blocks. This phase preserves the baseline
   // non-overlapping subtree widths and uses the *actual* orthogonal wire routes.
   let incumbent=geometryCost(coordinates());
-  for(let pass=0;pass<3;pass++){
+  for(let pass=0;pass<8;pass++){
    let nextBest=incumbent,choice=null;
    for(const order of orders){
     for(let i=0;i<order.length;i++)for(let j=i+1;j<order.length;j++){
@@ -83,7 +92,7 @@ export function layoutFamily(state,{minimizeCrossings=false}={}){
   }
   const rowGroups=[...rows.values()].filter(ids=>ids.length>1);
   incumbent=geometryCost(points);
-  for(let pass=0;pass<5;pass++){
+  for(let pass=0;pass<10;pass++){
    let nextBest=incumbent,choice=null;
    for(const ids of rowGroups){
     for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
@@ -98,7 +107,84 @@ export function layoutFamily(state,{minimizeCrossings=false}={}){
    const [a,b]=choice;
    [points[a].x,points[b].x]=[points[b].x,points[a].x];
    incumbent=nextBest;
-   if(incumbent.crossings===0&&pass>=2)break;
+   if(incumbent.crossings===0&&incumbent.offCenter===0&&incumbent.bends===0)break;
+  }
+  // Rare leftovers: try every order of a small row, then let the straightening pass below tidy the result.
+  if(incumbent.crossings>0){
+   const permutations=list=>list.length<=1?[list]:list.flatMap((item,i)=>permutations([...list.slice(0,i),...list.slice(i+1)]).map(rest=>[item,...rest]));
+   for(const ids of rowGroups){
+    if(ids.length>6)continue;
+    const slots=ids.map(id=>points[id].x).sort((a,b)=>a-b),original=ids.map(id=>points[id].x);let best=incumbent,bestOrder=null;
+    for(const order of permutations(ids)){
+     order.forEach((id,i)=>{points[id].x=slots[i];});
+     const candidate=geometryCost(points);
+     if(improves(candidate,best)){best=candidate;bestOrder=order.slice();}
+    }
+    ids.forEach((id,i)=>{points[id].x=original[i];});
+    if(bestOrder){bestOrder.forEach((id,i)=>{points[id].x=slots[i];});incumbent=best;}
+   }
+  }
+  // Still crossing: a seeded random walk over row swaps and one-slot shifts (deterministic for a given board).
+  if(incumbent.crossings>0){
+   let seed=0;for(const ch of [...state.placed].sort().join('|'))seed=(seed*31+ch.charCodeAt(0))>>>0;
+   const random=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+   const ids=[...state.placed];let current=incumbent,best=incumbent,bestPoints=JSON.parse(JSON.stringify(points));
+   for(let step=0;step<500&&best.crossings>0;step++){
+    const a=ids[Math.floor(random()*ids.length)],undo=[];
+    if(random()<.5){const mates=ids.filter(b=>b!==a&&Math.abs(points[b].y-points[a].y)<EPS);if(!mates.length)continue;const b=mates[Math.floor(random()*mates.length)];
+     undo.push([a,points[a].x],[b,points[b].x]);[points[a].x,points[b].x]=[points[b].x,points[a].x];}
+    else{const x=points[a].x+(random()<.5?-1:1)*STEP_X*(1+Math.floor(random()*2));
+     if(ids.some(b=>b!==a&&Math.abs(points[b].y-points[a].y)<EPS&&Math.abs(points[b].x-x)<STEP_X-1))continue;
+     undo.push([a,points[a].x]);points[a].x=x;}
+    const candidate=geometryCost(points);
+    if(candidate.crossings<=current.crossings||random()<.02){current=candidate;if(improves(candidate,best)){best=candidate;bestPoints=JSON.parse(JSON.stringify(points));}}
+    else for(const [id,x] of undo)points[id].x=x;
+   }
+   for(const id of ids)points[id].x=bestPoints[id].x;incumbent=best;
+  }
+  // Finally try to bring each card directly under or over a relative so wires run straight.
+  // A card may only move along its row, and never closer than one slot to another card.
+  const relatives=id=>{const out=[];for(const family of groups){const jointX=family.parents.reduce((sum,p)=>sum+points[p].x,0)/family.parents.length;
+   if(family.children.includes(id))out.push(jointX);
+   if(family.parents.includes(id))for(const child of family.children)out.push(points[child].x);}
+   return out;};
+  for(let pass=0;pass<6;pass++){
+   let nextBest=incumbent,choice=null;
+   for(const id of state.placed)for(const x of new Set([...relatives(id),...(incumbent.crossings>0?state.placed.filter(o=>o!==id&&Math.abs(points[o].y-points[id].y)<EPS).flatMap(o=>[points[o].x-STEP_X,points[o].x+STEP_X]):[])])){
+    if(Math.abs(points[id].x-x)<EPS)continue;
+    if(state.placed.some(other=>other!==id&&Math.abs(points[other].y-points[id].y)<EPS&&Math.abs(points[other].x-x)<STEP_X-1))continue;
+    const before=points[id].x;points[id].x=x;
+    const candidate=geometryCost(points);points[id].x=before;
+    if(improves(candidate,nextBest)){nextBest=candidate;choice={id,x};}
+   }
+   if(!choice)break;
+   points[choice.id].x=choice.x;incumbent=nextBest;
+  }
+  // Centering: pull each card toward the midpoint of its parents, and each parent toward the middle of its children.
+  // Rows keep their left-to-right order and a one-slot gap (pool-adjacent-violators), so cards never overlap.
+  {
+   const rowsByY=new Map();for(const id of state.placed){const y=points[id].y;if(!rowsByY.has(y))rowsByY.set(y,[]);rowsByY.get(y).push(id);}
+   const desires=()=>{const want=new Map(state.placed.map(id=>[id,[]]));
+    for(const family of groups){if(family.parents.some(id=>!points[id]))continue;
+     const joint=family.parents.reduce((sum,id)=>sum+points[id].x,0)/family.parents.length;
+     for(const child of family.children)want.get(child)?.push(joint);
+     if(family.children.length){const mean=family.children.reduce((sum,id)=>sum+points[id].x,0)/family.children.length;
+      const sorted=[...family.parents].sort((a,b)=>points[a].x-points[b].x);
+      sorted.forEach((id,i)=>want.get(id)?.push(mean+(sorted.length===2?(i?1:-1)*STEP_X/2:0)));}}
+    return want;};
+   const place=(ids,targets)=>{const order=[...ids].sort((a,b)=>points[a].x-points[b].x);
+    const y=order.map((id,i)=>targets.get(id)-i*STEP_X),blocks=[];
+    y.forEach(v=>{blocks.push({sum:v,n:1});while(blocks.length>1){const b=blocks[blocks.length-1],a=blocks[blocks.length-2];if(a.sum/a.n<=b.sum/b.n)break;a.sum+=b.sum;a.n+=b.n;blocks.pop();}});
+    let i=0;for(const b of blocks)for(let k=0;k<b.n;k++,i++)points[order[i]].x=b.sum/b.n+i*STEP_X;};
+   let best=geometryCost(points),bestX=Object.fromEntries(state.placed.map(id=>[id,points[id].x]));
+   for(let pass=0;pass<14;pass++){
+    const want=desires(),targets=new Map();
+    for(const [id,list] of want)targets.set(id,list.length?list.reduce((a,b)=>a+b,0)/list.length:points[id].x);
+    for(const ids of rowsByY.values())place(ids,targets);
+    const cost=geometryCost(points);
+    if(improves(cost,best)){best=cost;bestX=Object.fromEntries(state.placed.map(id=>[id,points[id].x]));}
+   }
+   for(const id of state.placed)points[id].x=bestX[id];
   }
   return points;
  }
@@ -109,7 +195,11 @@ function polyline(network,points){for(let i=1;i<points.length;i++)segment(networ
 function uniquePoints(points){return points.filter((p,i)=>!points.slice(0,i).some(q=>same(p,q)));}
 export function buildDiagram(state){
  const positions=state.positions,groups=families(state),networks=[],lanes=new Map(),laneCounts=new Map();
- const siblingEdges=visibleEdges(state).filter(e=>e.kind==='sibling');
+ // Three or more siblings would otherwise get one link per pair, and the long ones must jump over cards.
+ // A spanning chain of the shortest links shows the same connection without any detour.
+ const siblingEdges=(()=>{const all=visibleEdges(state).filter(e=>e.kind==='sibling').sort((a,b)=>Math.abs(positions[a.from].x-positions[a.to].x)+Math.abs(positions[a.from].y-positions[a.to].y)*10-(Math.abs(positions[b.from].x-positions[b.to].x)+Math.abs(positions[b.from].y-positions[b.to].y)*10)),parent=new Map(),find=id=>{while(parent.has(id)&&parent.get(id)!==id)id=parent.get(id);return id;},kept=[];
+  for(const edge of all){const a=find(edge.from),b=find(edge.to);if(a===b)continue;parent.set(a,b);parent.set(b,b);kept.push(edge);}
+  return kept;})();
  for(const g of groups){const y=positions[g.parents[0]].y;laneCounts.set(y,(laneCounts.get(y)||0)+1);}
  for(const e of siblingEdges){const y=positions[e.from].y;laneCounts.set(y,(laneCounts.get(y)||0)+1);}
  const channel=(y,index,upper=false)=>y+CARD_H/2+10+(index*2+(upper?1:2))*(STEP_Y-CARD_H-22)/(2*(laneCounts.get(y)||1)+1);
@@ -122,7 +212,7 @@ export function buildDiagram(state){
  const [a,b]=parents,between=state.placed.some(id=>!g.parents.includes(id)&&positions[id].y===rowY&&positions[id].x>a.x&&positions[id].x<b.x);
  if(!between){joint={x:(a.x+b.x)/2,y:rowY};segment(network,{x:a.x+CARD_W/2,y:rowY},{x:b.x-CARD_W/2,y:rowY});}
  else{const ax=port(a.id,g),bx=port(b.id,g),y=channel(rowY,index,true);joint={x:(ax+bx)/2,y};polyline(network,[{x:ax,y:rowY+CARD_H/2},{x:ax,y},{x:bx,y},{x:bx,y:rowY+CARD_H/2}]);}
- network.label=state.stage.id?.includes(':horse-stage-v5:')?null:{x:joint.x,y:joint.y-10,text:g.spouse?'夫婦':'父母の組'};
+ network.label=null;
  if(g.children.length)network.junctions.push(joint);
  }else joint={x:port(parents[0].id,g),y:rowY+CARD_H/2};
  if(g.children.length){const xs=g.children.map(id=>positions[id].x),min=Math.min(joint.x,...xs),max=Math.max(joint.x,...xs);segment(network,joint,{x:joint.x,y:busY});segment(network,{x:min,y:busY},{x:max,y:busY});for(const id of g.children){const p=positions[id];segment(network,{x:p.x,y:busY},{x:p.x,y:p.y-CARD_H/2});}
@@ -133,7 +223,10 @@ export function buildDiagram(state){
  networks.push(network);
  }
  // Sibling links are temporary and don't imply a marriage or an invented parent.
- for(const edge of siblingEdges){const a=positions[edge.from],b=positions[edge.to],index=lane(a.y),y=channel(a.y,index),network={id:`sibling:${edge.from}|${edge.to}`,kind:'sibling',members:[edge.from,edge.to],segments:[],junctions:[],label:null};polyline(network,[{x:a.x,y:a.y+CARD_H/2},{x:a.x,y},{x:b.x,y},{x:b.x,y:b.y+CARD_H/2}]);networks.push(network);}
+ for(const edge of siblingEdges){const a=positions[edge.from],b=positions[edge.to],index=lane(a.y),y=channel(a.y,index),network={id:`sibling:${edge.from}|${edge.to}`,kind:'sibling',members:[edge.from,edge.to],segments:[],junctions:[],label:null};const [left,right]=a.x<=b.x?[a,b]:[b,a],between=state.placed.some(id=>positions[id]!==a&&positions[id]!==b&&Math.abs(positions[id].y-a.y)<EPS&&positions[id].x>left.x&&positions[id].x<right.x);
+  // Adjacent siblings are joined at mid-height between facing sides, so the link can never cut across a family line.
+  if(Math.abs(a.y-b.y)<EPS&&!between)segment(network,{x:left.x+CARD_W/2,y:a.y},{x:right.x-CARD_W/2,y:a.y});
+  else polyline(network,[{x:a.x,y:a.y+CARD_H/2},{x:a.x,y},{x:b.x,y},{x:b.x,y:b.y+CARD_H/2}]);networks.push(network);}
  separateOverlappingVerticals(networks,state.positions);
  for(const network of networks){network.segments=normalizeWires(network.segments,state.positions);network.junctions=findJunctions(network.segments);}
  return {networks};
@@ -197,5 +290,5 @@ export function renderGeometry(diagram,{scale=1,focus=null}={}){
 }
 export function diagramSvg(diagram,options={}){
  const geometry=renderGeometry(diagram,options),scale=Math.max(.18,options.scale||1),path=p=>`M${p.a.x} ${p.a.y} L${p.b.x} ${p.b.y}`;
- return geometry.networks.map(net=>`<g class="family-network ${net.kind}${net.focused?' focused':''}${net.dimmed?' dimmed':''}"><path class="family-wire" d="${net.pieces.map(path).join(' ')}" vector-effect="non-scaling-stroke"/>${net.junctions.map(p=>`<circle class="connection-dot" cx="${p.x}" cy="${p.y}" r="${3.1/scale}"/>`).join('')}${net.label?`<text x="${net.label.x}" y="${net.label.y}" text-anchor="middle">${net.label.text}</text>`:''}</g>`).join('');
+ return geometry.networks.map(net=>`<g class="family-network ${net.kind}${net.focused?' focused':''}${net.dimmed?' dimmed':''}"><path class="family-wire" d="${net.pieces.map(path).join(' ')}" vector-effect="non-scaling-stroke"/>${net.label?`<text x="${net.label.x}" y="${net.label.y}" text-anchor="middle">${net.label.text}</text>`:''}</g>`).join('');
 }

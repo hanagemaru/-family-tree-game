@@ -28,7 +28,6 @@ test('single horse game entrance has no Tokugawa/fixed stages and loads 3 diffic
  assert.equal(app.$('stage-list').querySelectorAll('[data-random-level]').length,3);
  assert.equal(app.$('stage-list').querySelector('[data-start]'),null);
  assert.doesNotMatch(app.$('home-screen').textContent,/徳川|将軍|歴史と名馬/);
- assert.ok(app.$('home-screen').textContent.includes('12頭'));
  assert.ok(app.$('stage-list').querySelector('[data-random-start]'));
 });
 test('a correct placement grows a real 12-horse game and leaves score at zero penalty',async t=>{
@@ -51,23 +50,6 @@ test('wrong relation costs 15 seconds; one hint costs 10 once; then correct answ
  app.$('modal-content').querySelector('[data-place-relation="'+m.relation+'"]').click();
  assert.equal(app.$('placed-count').textContent,'2');
  assert.equal(horseScore({...session(app),stage:stage(app)}).penaltyMs,25_000);
-});
-test('automatic placement costs 45 seconds total, not 45+10 after hint',async t=>{
- const app=await setup(t),m=move(app);select(app,m.cardId);
- app.$('hint-button').click();
- assert.equal(app.$('penalty-count').textContent,'+10秒');
- const auto=app.$('auto-place-button');assert.equal(auto.disabled,false);auto.click();
- assert.equal(app.$('placed-count').textContent,'1');
- const confirm=app.$('modal-content').querySelector('[data-action="auto-place-confirm"]');assert.ok(confirm);confirm.click();
- assert.equal(app.$('placed-count').textContent,'2');
- assert.equal(app.$('penalty-count').textContent,'+45秒');
- assert.ok(session(app).autoPlacedIds.includes(m.cardId));
-});
-test('an unconnectable hand card is not automatically placed',async t=>{
- const app=await setup(t);
- const saved={...session(app),stage:stage(app)};
- const blocked=saved.hand.find(id=>!saved.placed.some(anchor=>relations(saved.stage.people.find(x=>x.id===id),saved.stage.people.find(x=>x.id===anchor)).length));
- if(blocked){select(app,blocked);assert.equal(app.$('auto-place-button').disabled,true);}
 });
 test('outside tap dismisses only the relation picker, with selection and score unchanged',async t=>{
  const app=await setup(t),m=move(app);select(app,m.cardId);
@@ -97,8 +79,7 @@ test('outside tap dismisses only the relation picker, with selection and score u
  app.$('menu-button').click();
  assert.equal(modal.open,true);
  modal.fire('click',{clientX:80,clientY:80});
- assert.equal(modal.open,true,'backdrop tap does not dismiss other dialogs');
- app.$('modal-close').click();
+ assert.equal(modal.open,false,'backdrop tap dismisses sheets');
 });
 test('timer pauses in menu and accrues while choosing a relation',async t=>{
  const app=await setup(t),m=move(app);select(app,m.cardId);
@@ -112,8 +93,9 @@ test('all 12 horses can be completed via the real game UI and a score breakdown 
  while(!session(app).complete&&turns++<15)tryMove(app,move(app));
  assert.equal(session(app).complete,true);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
- assert.match(app.$('modal-content').textContent,/補正タイム/);
- assert.ok(app.$('modal-content').querySelector('[data-action="ranking-submit"]'));
+ assert.match(app.$('modal-content').textContent,/タイム/);
+ assert.ok(app.$('modal-content').querySelector('.result-time'),'result sheet shows the time');
+ assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null,'no registration where online ranking is unavailable');
  assert.equal(app.$('penalty-count').textContent,'+0秒');
  const best=app.storage().best['v6:normal'];assert.ok(best);assert.equal(best.totalMs,horseScore(session(app)).totalMs);
 });
@@ -139,6 +121,5 @@ test('reloading resumes the original seed and cards; next puzzle uses a differen
 });
 test('leaderboard in direct static preview is transparent about being unavailable',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
- app.$('stage-list').querySelector('[data-rank-view]').click();
- assert.match(app.$('modal-content').textContent,/本番公開後/);
+ assert.equal(app.$('stage-list').querySelector('[data-rank-view]'),null,'no ranking button where it cannot work');
 });

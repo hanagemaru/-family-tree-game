@@ -11,7 +11,7 @@ test('home is a minimal start menu without decorative horse cards or duplicated 
  assert.equal(app.$('home-screen').querySelectorAll('[data-random-start]').length,1);
  const header=app.$('app').querySelector('.app-header');
  assert.equal([...header.querySelectorAll('button')].filter(button=>!button.hidden).length,2,'home brand and one menu control');
- assert.match(app.$('home-screen').textContent,/12頭の血統を完成させよう/);
+ assert.doesNotMatch(app.$('home-screen').textContent,/12頭の血統を完成させよう/,'no tagline under the title');
  assert.doesNotMatch(app.$('home-screen').textContent,/名馬の血統を、つなぐ。/);
  assert.ok(app.$('home-screen').querySelector('.home-primary-button'));
  assert.equal(app.$('home-screen').querySelector('.home-best-row'),null,'no empty best-score widget on a new visit');
@@ -26,19 +26,18 @@ test('home is a minimal start menu without decorative horse cards or duplicated 
  assert.ok(built.includes("'home-screen.css'"));
  const css=readFileSync(new URL('../home-screen.css',import.meta.url),'utf8');
  assert.match(css,/body:not\(\.playing\)/);
- assert.match(css,/#F48B5B/);
+ assert.match(css,/#F2C14E/);
 });
 test('difficulty selection updates compact text, remains accessible, and starts v6 unchanged',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
- const labels={easy:'有名な馬が中心',normal:'名馬とその血統',hard:'血統まで知っている人向け'};
- for(const [level,explanation] of Object.entries(labels)){
+ for(const level of ['easy','normal','hard']){
   const control=app.$('stage-list').querySelector('[data-random-level="'+level+'"]');
   control.click();
   assert.equal(control.getAttribute('aria-pressed'),"false", 'rendered control has been replaced');
   const current=app.$('stage-list').querySelector('[data-random-level="'+level+'"]');
   assert.equal(current.getAttribute('aria-pressed'),'true');
-  assert.match(app.$('stage-list').querySelector('.difficulty-description').textContent,new RegExp(explanation));
-  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/を始める/);
+  assert.equal(app.$('stage-list').querySelector('.difficulty-description'),null,'no description under the buttons');
+  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/^スタート/);
  }
  app.$('stage-list').querySelector('[data-random-start]').click();
  const saved=app.storage();
@@ -73,7 +72,7 @@ test('home menu keeps site return link and attribution, help remains available',
  const menuHelp=app.$('modal-content').querySelector('[data-action="help"]');
  assert.ok(menuHelp,'help entry must remain discoverable from the one-button menu');
  menuHelp.click();
- assert.match(app.$('modal-content').textContent,/手札を場につなぐ/);
+ assert.match(app.$('modal-content').textContent,/遊び方/);
  app.$('modal-close').click();
  app.$('home-menu-button').click();
  assert.equal(app.$('modal-content').querySelector('a').getAttribute('href'),'https://hanage.app/games/horse-pedigree/');
@@ -81,5 +80,5 @@ test('home menu keeps site return link and attribution, help remains available',
  assert.match(app.$('modal-content').textContent,/題材・出典/);
  app.$('modal-close').click();
  app.$('help-button').click();
- assert.match(app.$('modal-content').textContent,/手札を場につなぐ/);
+ assert.match(app.$('modal-content').textContent,/遊び方/);
 });
