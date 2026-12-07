@@ -161,29 +161,57 @@ export function layoutFamily(state,{minimizeCrossings=false}={}){
    points[choice.id].x=choice.x;incumbent=nextBest;
   }
   // Centering: pull each card toward the midpoint of its parents, and each parent toward the middle of its children.
-  // Rows keep their left-to-right order and a one-slot gap (pool-adjacent-violators), so cards never overlap.
+  // Lone parent-and-child links are weighted heavily so they come out as one straight line.
+  // Rows keep their left-to-right order and a one-slot gap, so cards never overlap.
   {
    const rowsByY=new Map();for(const id of state.placed){const y=points[id].y;if(!rowsByY.has(y))rowsByY.set(y,[]);rowsByY.get(y).push(id);}
-   const desires=()=>{const want=new Map(state.placed.map(id=>[id,[]]));
+   const snapshot=()=>Object.fromEntries(state.placed.map(id=>[id,points[id].x]));
+   const desires=straight=>{const want=new Map(state.placed.map(id=>[id,[]]));
     for(const family of groups){if(family.parents.some(id=>!points[id]))continue;
      const joint=family.parents.reduce((sum,id)=>sum+points[id].x,0)/family.parents.length;
-     for(const child of family.children)want.get(child)?.push(joint);
+     const lone=family.parents.length===1&&family.children.length===1;
+     for(const child of family.children)want.get(child)?.push([joint,lone?straight:1]);
      if(family.children.length){const mean=family.children.reduce((sum,id)=>sum+points[id].x,0)/family.children.length;
       const sorted=[...family.parents].sort((a,b)=>points[a].x-points[b].x);
-      sorted.forEach((id,i)=>want.get(id)?.push(mean+(sorted.length===2?(i?1:-1)*STEP_X/2:0)));}}
+      sorted.forEach((id,i)=>want.get(id)?.push([mean+(sorted.length===2?(i?1:-1)*STEP_X/2:0),lone?straight:1]));}}
     return want;};
    const place=(ids,targets)=>{const order=[...ids].sort((a,b)=>points[a].x-points[b].x);
-    const y=order.map((id,i)=>targets.get(id)-i*STEP_X),blocks=[];
-    y.forEach(v=>{blocks.push({sum:v,n:1});while(blocks.length>1){const b=blocks[blocks.length-1],a=blocks[blocks.length-2];if(a.sum/a.n<=b.sum/b.n)break;a.sum+=b.sum;a.n+=b.n;blocks.pop();}});
-    let i=0;for(const b of blocks)for(let k=0;k<b.n;k++,i++)points[order[i]].x=b.sum/b.n+i*STEP_X;};
-   let best=geometryCost(points),bestX=Object.fromEntries(state.placed.map(id=>[id,points[id].x]));
+    const blocks=[];
+    order.forEach((id,i)=>{const [t,w]=targets.get(id);blocks.push({sum:(t-i*STEP_X)*w,w,n:1});
+     while(blocks.length>1){const b=blocks[blocks.length-1],a=blocks[blocks.length-2];if(a.sum/a.w<=b.sum/b.w)break;a.sum+=b.sum;a.w+=b.w;a.n+=b.n;blocks.pop();}});
+    let i=0;for(const b of blocks)for(let k=0;k<b.n;k++,i++)points[order[i]].x=b.sum/b.w+i*STEP_X;};
+   let best=geometryCost(points),bestX=snapshot();
    for(let pass=0;pass<14;pass++){
-    const want=desires(),targets=new Map();
-    for(const [id,list] of want)targets.set(id,list.length?list.reduce((a,b)=>a+b,0)/list.length:points[id].x);
+    const want=desires(1),targets=new Map();
+    for(const [id,list] of want){const w=list.reduce((sum,[,wt])=>sum+wt,0);targets.set(id,w?[list.reduce((sum,[x,wt])=>sum+x*wt,0)/w,w]:[points[id].x,1]);}
     for(const ids of rowsByY.values())place(ids,targets);
     const cost=geometryCost(points);
-    if(improves(cost,best)){best=cost;bestX=Object.fromEntries(state.placed.map(id=>[id,points[id].x]));}
+    if(improves(cost,best)){best=cost;bestX=snapshot();}
    }
+   for(const id of state.placed)points[id].x=bestX[id];
+   // Straightening: move one card exactly onto a relative's column (pushing row neighbours aside) and keep the move
+   // whenever crossings, off-center ends and bends do not get worse and the wires get shorter.
+   const relativeXs=id=>{const xs=[];for(const family of groups){if(family.parents.some(p=>!points[p]))continue;
+    if(family.children.includes(id)){xs.push(family.parents.reduce((sum,p)=>sum+points[p].x,0)/family.parents.length);if(family.parents.length===1)xs.push(points[family.parents[0]].x);}
+    if(family.parents.includes(id)&&family.parents.length===1&&family.children.length===1)xs.push(points[family.children[0]].x);
+    if(family.parents.includes(id)&&family.children.length>1)xs.push(family.children.reduce((sum,c)=>sum+points[c].x,0)/family.children.length);}
+    return [...new Set(xs.map(x=>Math.round(x*100)/100))];};
+   const pushTo=(id,x)=>{const row=rowsByY.get(points[id].y).slice().sort((a,b)=>points[a].x-points[b].x),i=row.indexOf(id),before=Object.fromEntries(row.map(r=>[r,points[r].x]));
+    points[id].x=x;for(let k=i+1;k<row.length;k++)points[row[k]].x=Math.max(points[row[k]].x,points[row[k-1]].x+STEP_X);
+    for(let k=i-1;k>=0;k--)points[row[k]].x=Math.min(points[row[k]].x,points[row[k+1]].x-STEP_X);
+    return before;};
+   let current=best;
+   for(let pass=0;pass<12;pass++){
+    let moved=false;
+    for(const id of state.placed)for(const x of relativeXs(id)){
+     if(Math.abs(points[id].x-x)<.01)continue;
+     const before=pushTo(id,x),candidate=geometryCost(points);
+     if(improves(candidate,current)){current=candidate;moved=true;}
+     else for(const [r,rx] of Object.entries(before))points[r].x=rx;
+    }
+    if(!moved)break;
+   }
+   best=current;bestX=snapshot();
    for(const id of state.placed)points[id].x=bestX[id];
   }
   return points;

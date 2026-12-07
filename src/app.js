@@ -72,15 +72,16 @@ function randomStageCard(){
  const bestText=best?formatTime(best.totalMs??best.elapsed):'--:--';
  return [
   '<div class="home-start-panel">',
-  '<h2 class="home-picker-label">難易度を選ぶ</h2>',
   '<div class="difficulty-picker" role="group" aria-label="難易度を選ぶ">'+choices+'</div>',
   best?'<div class="home-best-row"><span>自己ベスト</span><strong>'+bestText+'</strong></div>':'',
-  randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p><button type="button" class="home-new-button" data-reload>再読み込み</button>':'',
+  randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p><button type="button" class="home-secondary-button" data-reload>再読み込み</button>':'',
   '<button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>'+
     (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'</button>',
-  resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題</button>':'',
-  finished?'<button type="button" class="home-new-button" data-last-result>前回の結果</button>':'',
-  onlineRankingEnabled?'<button type="button" class="home-ranking-button" data-rank-view>ランキングを見る</button>':'',
+  (resume||finished||onlineRankingEnabled)?'<div class="home-secondary">'+
+   (resume?'<button type="button" class="home-secondary-button" data-new-random-start>新しい問題</button>':'')+
+   (finished?'<button type="button" class="home-secondary-button" data-last-result>前回の結果</button>':'')+
+   (onlineRankingEnabled?'<button type="button" class="home-secondary-button" data-rank-view>ランキング</button>':'')+
+  '</div>':'',
   legacyActions?'<details class="home-legacy"><summary>以前の問題</summary>'+legacyActions+'</details>':'',
   '</div>'
  ].join('');
@@ -88,11 +89,19 @@ function randomStageCard(){
 function renderHome(){
  $('stage-list').innerHTML=randomStageCard();
 }
-function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
+function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=(!['relation','anchor','horse-profile'].includes(kind)?'<div class="sheet-grabber" aria-hidden="true"></div>':'')+html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
 function closeDialog(){modal.close();lastTick=performance.now();}
 const sheetBtn=(action,label,kind='primary')=>`<button type="button" class="sheet-btn ${kind}" data-action="${action}">${label}</button>`;
 function confirmSheet(title,body,action,label,kind='primary'){openDialog(`<h2>${title}</h2>${body?`<p>${body}</p>`:''}<div class="sheet-actions">${sheetBtn('close','キャンセル','secondary')}${sheetBtn(action,label,kind)}</div>`,'','confirm');}
 const friendlyError=error=>{const m=String(error?.message||'');return /fetch|network|load failed|abort/i.test(m)||!m?'通信できませんでした。電波の良い場所で、もう一度お試しください。':m;};
+let sheetDrag=null;
+modal.addEventListener('pointerdown',e=>{const grab=e.target.closest('.sheet-grabber');if(!grab||!modal.open)return;sheetDrag={id:e.pointerId,y:e.clientY,dy:0,t:performance.now()};modal.style.transition='none';modal.setPointerCapture(e.pointerId);});
+modal.addEventListener('pointermove',e=>{if(!sheetDrag||e.pointerId!==sheetDrag.id)return;sheetDrag.dy=Math.max(0,e.clientY-sheetDrag.y);modal.style.transform=`translateY(${sheetDrag.dy}px)`;});
+const endSheetDrag=e=>{if(!sheetDrag||e.pointerId!==sheetDrag.id)return;const {dy,t}=sheetDrag;sheetDrag=null;const fast=dy/(performance.now()-t+1)>.6;
+ modal.style.transition='transform .16s ease-out';
+ if(dy>90||(fast&&dy>24)){modal.style.transform='translateY(110%)';setTimeout(()=>{closeDialog();modal.style.transition='';modal.style.transform='';},160);}
+ else{modal.style.transform='';setTimeout(()=>{modal.style.transition='';},170);}};
+modal.addEventListener('pointerup',endSheetDrag);modal.addEventListener('pointercancel',endSheetDrag);
 modal.addEventListener('close',()=>{modal.classList.remove('horse-profile-dialog');lastTick=performance.now();if(state)renderCaption();});
 $('modal-close').addEventListener('click',closeDialog);
 // The horse profile is read-only: tapping anywhere, including its contents, closes it.

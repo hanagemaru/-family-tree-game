@@ -192,3 +192,14 @@ body:not(.playing) a:focus-visible{
 
 /* Contrast regression protection: older sport theme had a dark .brand>span rule. */
 body:not(.playing) .app-header .brand>span:last-child{color:#F7FAFC}
+
+/* ===== App-like home: hero above, thumb-reach controls below ===== */
+body:not(.playing) #home-screen{flex-direction:column;align-items:center;justify-content:flex-end;padding-top:0}
+body:not(.playing) .home-hero{flex:1;display:grid;place-items:center;width:100%;min-height:0}
+body:not(.playing) .home-hero svg{width:112px;height:112px;border-radius:26px;box-shadow:0 14px 40px #04140a88}
+body:not(.playing) .home-secondary{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:12px}
+body:not(.playing) .home-secondary-button{
+ min-height:52px;padding:0 12px;border:1px solid #3F5F4C;border-radius:12px;
+ background:#284134;color:#E4EEF6;font:800 15px/1.2 var(--font-ui);text-decoration:none;touch-action:manipulation;
+}
+body:not(.playing) .home-legacy{margin-top:12px}

@@ -598,3 +598,20 @@ dialog#modal:focus,dialog#modal:focus-visible{outline:none}
 body.playing #game-screen #hint-button{width:auto!important;min-width:0!important;padding:6px 14px!important}
 body.playing #game-screen .hand-track{padding-inline:10px}
 body.playing #game-screen .stats .stock-line b{color:#F6FAF4!important}
+
+/* ===== Native-feel behaviours ===== */
+html{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button,.stats,.hand,#board,.home-hero{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
+button,.sheet-btn,.menu-row,.home-secondary-button,.difficulty-option,.home-primary-button{transition:transform .08s ease-out,filter .08s}
+button:active:not(:disabled){filter:brightness(.92)}
+.sheet-btn:active,.home-secondary-button:active,.difficulty-option:active{transform:scale(.97)}
+.sheet-grabber{width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:#B9C8BB;touch-action:none;position:relative}
+.sheet-grabber::before{content:"";position:absolute;inset:-12px -80px -14px}
+dialog#modal.menu-sheet[open]{animation:sheet-up .26s cubic-bezier(.2,.8,.2,1)}
+dialog#modal.menu-sheet[open]::backdrop{animation:fade-in .26s ease-out}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+#home-screen:not([hidden]),#game-screen:not([hidden]){animation:screen-in .24s ease-out}
+@keyframes screen-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){dialog#modal.menu-sheet[open],dialog#modal.menu-sheet[open]::backdrop,#home-screen:not([hidden]),#game-screen:not([hidden]){animation:none}}
