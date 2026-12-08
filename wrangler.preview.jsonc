@@ -1,0 +1,9 @@
+{
+  // Static-only preview of the game: no routes, no database, no ranking API.
+  // Served from a workers.dev address, separate from the production Worker at hanage.app.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "horse-pedigree-preview",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": { "directory": "./dist" }
+}
