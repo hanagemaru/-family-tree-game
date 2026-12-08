@@ -9,6 +9,8 @@ import {seededRandom,HORSE_GENERATOR_VERSION,FAME_HORSE_GENERATOR_VERSION,EASIER
 const pedigree=JSON.parse(readFileSync(new URL('../data/horse-pedigree.v1.json',import.meta.url),'utf8'));
 const levels=['easy','normal','hard'];
 
+function legacyButton(app,selector){app.$('home-menu-button').click();return app.$('modal-content').querySelector(selector);}
+
 test('difficulty selector starts all three versions and saves them independently',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
  const buttons=app.$('stage-list').querySelectorAll('[data-random-level]');
@@ -68,7 +70,7 @@ test('legacy v2 saved horse session remains resumeable after new difficulty UI',
  const save=pack(newGame(old.stage,seededRandom('deck:saved-before-difficulties')));
  const app=await loadApp({sessions:{[old.stage.id]:save},best:{},randomHorse:old.descriptor});
  t.after(()=>app.restore());
- const legacy=app.$('stage-list').querySelector('[data-legacy-random-start]');
+ const legacy=legacyButton(app,'[data-legacy-random-start]');
  assert.ok(legacy);
  legacy.click();
  assert.equal(app.$('stage-title').textContent,old.stage.title);
@@ -81,7 +83,7 @@ test('old v3 beginner save remains accessible after the beginner difficulty redu
  const oldState=pack(newGame(old.stage,seededRandom('deck:early-easy-2026')));
  const app=await loadApp({sessions:{[old.stage.id]:oldState},best:{},randomHorseByDifficulty:{easy:old.descriptor},randomDifficulty:'easy'});
  t.after(()=>app.restore());
- assert.ok(app.$('stage-list').querySelector('[data-old-easy-start]'));
+ assert.ok(legacyButton(app,'[data-old-easy-start]'));
  app.$('stage-list').querySelector('[data-random-start]').click();
  const saved=app.storage();
  assert.equal(saved.randomHorseByDifficulty.easy.generatorVersion,CURRENT_HORSE_GENERATOR_VERSION);
@@ -89,7 +91,7 @@ test('old v3 beginner save remains accessible after the beginner difficulty redu
  assert.deepEqual(saved.sessions[old.stage.id],oldState);
  app.$('menu-button').click();
  app.$('modal-content').querySelector('[data-action="home"]').click();
- app.$('stage-list').querySelector('[data-old-easy-start]').click();
+ legacyButton(app,'[data-old-easy-start]').click();
  assert.equal(app.$('stage-title').textContent,old.stage.title);
  assert.deepEqual(app.storage().sessions[old.stage.id],oldState);
 });
@@ -111,7 +113,7 @@ test('v5 twelve-card saved game is accessible after the v6 difficulty adjustment
  assert.equal(next.best['v6:easy'],undefined);
  app.$('menu-button').click();
  app.$('modal-content').querySelector('[data-action="home"]').click();
- const previous=app.$('stage-list').querySelector('[data-old-v5-start]');
+ const previous=legacyButton(app,'[data-old-v5-start]');
  assert.ok(previous,'previous v5 game should stay accessible');
  previous.click();
  assert.deepEqual(app.storage().sessions[old.stage.id],saved);
