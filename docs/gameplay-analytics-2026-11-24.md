@@ -4,7 +4,9 @@
 
 ## 状態
 
-実装済み・**既定は無効**（`wrangler.hub.jsonc` の `GAMEPLAY_ANALYTICS_MODE` は `"off"`）。公開フラグOFFのゲームなので、公開時に次を順に行う。
+**2026-12-10同期:** ゲーム本体は公開済み。mainの `wrangler.hub.jsonc` は `GAMEPLAY_ANALYTICS_MODE: "production"` で、専用D1の設定もある。ハブのプライバシー文言は対応済み。本番D1への実イベント受信・最新集計値は今回未確認。
+
+以下は初回有効化時の手順（再構築時の参考）。既に公開された環境で無条件に再実行しない。
 
 1. ハブのプライバシー日英に本ゲームが含まれることを公開する（`hanage-hub` 側の文言は対応済み）。
 2. 本番D1へ `migrations/0002_gameplay_events.sql` を適用する。
