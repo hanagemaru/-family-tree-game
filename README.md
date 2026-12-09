@@ -14,15 +14,20 @@
 - **写真**：Wikimedia Commonsでライセンスと撮影者を確認した371頭分を収録。使える写真がない馬は従来のイラスト。各写真の帰属はゲーム内「題材・出典」で表示。
 - 徳川家の固定ステージなどは公開画面に表示しません。家系図シリーズ化する場合は別アプリにする方針です。
 
-## 公開準備中の構成
+## 公開中の構成（2026-12-10記録同期）
 
-- 本体公開予定URL：`https://hanage.app/games/horse-pedigree/play/`。
-- `hanagemaru/hanage-hub` 側の紹介ページ：`/games/horse-pedigree/`。**現時点では公開フラグOFF**のため、サイトの「遊ぶ」から未公開URLへ誘導しない。
+- 本体公開URL：`https://hanage.app/games/horse-pedigree/play/`。
+- `hanagemaru/hanage-hub` 側の紹介ページ：`/games/horse-pedigree/`。本番で公開済み。公開状況の正本は [ハブの最新状況](https://github.com/hanagemaru/hanage-hub/blob/main/docs/PROJECT_STATUS.md)。
 - `src/server/worker.js` と `migrations/0001_horse_ranking.sql`：専用Cloudflare Workerと**独立したD1**ランキングDB（Sweeper/PuttのDBは共用しない）。
-- `wrangler.hub.jsonc`：本番用のRoute設定案。**D1のdatabase_idは未設定**、`RANKING_SECRET` も本番では別途設定する。公開には接続・検証が必要。
-- `src/gameplay-analytics.js` / `src/server/gameplay-analytics.js` / `migrations/0002_gameplay_events.sql`：プレイ数計測（訪問・開始・完走）。**既定は無効**。仕様と有効化手順は [プレイ数計測](docs/gameplay-analytics-2026-11-24.md)。
+- `wrangler.hub.jsonc`：本番用Routeと専用D1の設定。`RANKING_SECRET` は本番環境で別途管理する。
+- `src/gameplay-analytics.js` / `src/server/gameplay-analytics.js` / `migrations/0002_gameplay_events.sql`：プレイ数計測（訪問・開始・完走）。mainの本番設定は `GAMEPLAY_ANALYTICS_MODE=production`。本番D1受信・最新集計は今回未確認。仕様と運用手順は [プレイ数計測](docs/gameplay-analytics-2026-11-24.md)。
 - `wrangler.test.jsonc`：ローカルE2Eテスト専用のダミーID・秘密鍵。**本番に使わないこと**。
 - **現行は生成器v6**（12頭・最大4世代）。以前のv5（12頭）、v1〜v4（18頭）も保存データから復元可能。v6ランキングは旧v5の記録と区別する。
+
+## SNS共有・集客
+
+- 12/4に固定OGP画像（1200×630）とタグを本番反映（[#19](https://github.com/hanagemaru/-family-tree-game/pull/19)）。Xのカード表示は実機未確認。
+- 結果のSNS共有は未実装。難易度・補正タイム・ヒント/ミスを載せ、馬名は出さない文面案がある（未確定）。Putt/Sweeperの共通方針と最新状況は [ハブの引き継ぎ](https://github.com/hanagemaru/hanage-hub/blob/main/docs/AI_HANDOFF.md) を参照。
 
 ## 関連資料
 
