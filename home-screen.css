@@ -250,3 +250,7 @@ body:not(.playing) .home-ranking-button{font-size:13px}
 html[data-shared-typography="true"]{--font-ui:"Jost",var(--title-face),"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;--font-num:"Jost","Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
 html[data-shared-typography="true"] :is(.hand-card,.table-card,#drag-ghost){--font-ui:"Jost","Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
 html[data-shared-typography="true"] :is(#score-timer,#placed-count,#total-count,#penalty-count,#timer,#mistake-count,#hint-count){font-family:var(--font-num)!important}
+
+/* Native condensed font: do not squeeze its original 70% glyph width a second time. */
+html[data-native-condensed] .wordmark-top>span,html[data-native-condensed] .wordmark-main{transform:scaleX(var(--title-width,1)) skewX(-9deg)}
+html[data-native-condensed] .wordmark-main{font-size:clamp(46px,15.8vw,76px)}

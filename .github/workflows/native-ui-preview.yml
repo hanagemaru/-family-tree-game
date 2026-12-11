@@ -20,7 +20,14 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: npm run build
-      - run: cp docs/samples/title-font-review.html dist/title-font-review.html
+      - name: Build additional licensed font specimens
+        run: |
+          python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1' 'Pillow==12.0.0'
+          python3 scripts/prepare-preview-fonts.py
+      - name: Validate generated font comparison
+        run: |
+          test -s dist/title-font-review.html
+          cat dist/preview-fonts/status.json
       - name: Deploy isolated static preview (no production routes or database)
         run: |
           cat > wrangler.preview.json <<'EOF'
