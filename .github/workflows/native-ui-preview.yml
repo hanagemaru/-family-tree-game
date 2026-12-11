@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: npm run build
+      - run: cp docs/samples/title-font-review.html dist/title-font-review.html
       - name: Deploy isolated static preview (no production routes or database)
         run: |
           cat > wrangler.preview.json <<'EOF'

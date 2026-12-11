@@ -12,6 +12,9 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./sports-card.css"><link rel="stylesheet" href="./home-screen.css"><link rel="stylesheet" href="./horse-profile.css">
+<script>
+(()=>{const preview=location.hostname==='horse-pedigree-native-ui-preview.jibunnha.workers.dev';const p=new URLSearchParams(location.search);const variants={zen:['Zen Kaku Gothic New',900,'Zen+Kaku+Gothic+New:wght@500;700;900'],zen700:['Zen Kaku Gothic New',700,'Zen+Kaku+Gothic+New:wght@500;700;900'],mplus:['M PLUS 1p',800,'M+PLUS+1p:wght@500;700;800;900'],plex:['IBM Plex Sans JP',700,'IBM+Plex+Sans+JP:wght@500;700'],noto:['Noto Sans JP',700,'Noto+Sans+JP:wght@500;700;900'],mplus1:['M PLUS 1',800,'M+PLUS+1:wght@500;700;800;900']};const key=preview&&Object.hasOwn(variants,p.get('font'))?p.get('font'):'zen';const [name,weight,family]=variants[key];const root=document.documentElement;root.style.setProperty('--title-face','"'+name+'"');root.style.setProperty('--title-weight',weight);if(preview&&p.get('ui')==='1')root.dataset.sharedTypography='true';const link=document.createElement('link');link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family='+family+'&display=swap';document.head.append(link);})();
+</script>
 </head>
 <body>
 <div id="app">
@@ -20,7 +23,7 @@
 <section class="home-launch" aria-label="難易度を選んでプレイ">
 
 <h1 class="home-wordmark" aria-label="競走馬血統ならべ"><span class="wordmark-top"><span>競走馬</span></span><span class="wordmark-main">血統ならべ</span></h1>
-<p class="home-tagline">カードでつなぐ、名馬の血統図</p>
+
 <div id="stage-list"></div>
 </section>
 </main>

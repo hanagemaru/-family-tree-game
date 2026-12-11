@@ -54,7 +54,6 @@ function randomStageCard(){
  const choices=Object.entries(HORSE_DIFFICULTIES).map(([key,detail])=>
   {const g=randomHorseByDifficulty[key],sv=g&&g.descriptor.generatorVersion===CURRENT_HORSE_GENERATOR_VERSION&&savedGame(g.stage),going=!!(sv&&!sv.complete);
   return '<button type="button" class="difficulty-option'+(selectedDifficulty===key?' active':'')+'" data-random-level="'+key+'" aria-pressed="'+(selectedDifficulty===key)+'">'+detail.label+(going?'<i class="level-dot" title="途中のプレイあり"></i>':'')+'</button>';}).join('');
- const finished=!!(saved&&saved.complete&&!saved.gaveUp&&isCurrentRankedStage(generated.stage));
  const legacySaved=randomHorse&&savedGame(randomHorse.stage);
  const legacyResume=legacySaved&&!legacySaved.complete?
   '<button type="button" class="text-button legacy-resume" data-legacy-random-start>以前の18頭問題を再開（'+legacySaved.placed.length+' / 18）</button>':'';
@@ -72,14 +71,10 @@ function randomStageCard(){
  const bestText=best?formatTime(best.totalMs??best.elapsed):'--:--';
  return [
   '<div class="home-start-panel">',
-  '<h2 class="home-picker-label">難易度を選ぶ</h2>',
   '<div class="difficulty-picker" role="group" aria-label="難易度を選ぶ">'+choices+'</div>',
   '<div class="home-best-row"><span>自己ベスト</span><strong>'+bestText+'</strong></div>',
   randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p><button type="button" class="home-new-button" data-reload>再読み込み</button>':'',
-  '<button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>'+
-    (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'</button>',
-  '<div class="home-context-slot">'+(resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題</button>':finished?'<button type="button" class="home-new-button" data-last-result>前回の結果</button>':'')+'</div>',
-  
+  '<div class="home-play-actions"><button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>はじめから</button><button type="button" class="home-resume-button" data-resume-start '+(ready&&resume?'':'disabled')+'>つづきから</button></div>',
   '<div class="home-secondary-actions">'+(onlineRankingEnabled?'<button type="button" class="home-ranking-button" data-rank-view>ランキング</button>':'<button type="button" class="home-ranking-button" disabled title="プレビューではランキング登録不可">ランキング</button>')+'<button type="button" class="home-ranking-button" data-home-help>遊び方</button></div>',
   legacyActions?'<details class="home-legacy"><summary>以前の問題</summary>'+legacyActions+'</details>':'',
   '</div>'
@@ -164,11 +159,15 @@ $('stage-list').addEventListener('click',e=>{
  if(e.target.closest('[data-old-v5-start]')&&randomHorseLegacyV5ByDifficulty[selectedDifficulty]){start(randomHorseLegacyV5ByDifficulty[selectedDifficulty].stage);return;}
  if(e.target.closest('[data-rank-view]')){void showRankings(selectedDifficulty);return;}
  if(e.target.closest('[data-reload]')){location.reload();return;}
- if(e.target.closest('[data-last-result]')){const g=randomHorseByDifficulty[selectedDifficulty];if(g)start(g.stage,false,true);return;}
- if(e.target.closest('[data-new-random-start]')){
-  confirmSheet('新しい問題にしますか？','今の問題の続きは、再開できなくなります。自己ベストは残ります。','new-random-home-confirm','新しい問題');return;
+ if(e.target.closest('[data-resume-start]')){
+  const g=randomHorseByDifficulty[selectedDifficulty],saved=g&&g.descriptor.generatorVersion===CURRENT_HORSE_GENERATOR_VERSION&&savedGame(g.stage);
+  if(saved&&!saved.complete)start(g.stage);return;
  }
- if(e.target.closest('[data-random-start]'))startRandomHorse(false,selectedDifficulty);
+ if(e.target.closest('[data-random-start]')){
+  const g=randomHorseByDifficulty[selectedDifficulty],saved=g&&g.descriptor.generatorVersion===CURRENT_HORSE_GENERATOR_VERSION&&savedGame(g.stage);
+  if(saved&&!saved.complete){confirmSheet('はじめから遊びますか？','今の問題の続きは、再開できなくなります。自己ベストは残ります。','new-random-home-confirm','はじめから');return;}
+  startRandomHorse(true,selectedDifficulty);
+ }
 });
 function startRandomHorse(fresh,difficulty=selectedDifficulty){
  if(!horseSnapshot||!fameSnapshot||!HORSE_DIFFICULTIES[difficulty])return;

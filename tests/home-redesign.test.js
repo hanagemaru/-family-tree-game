@@ -38,7 +38,7 @@ test('difficulty selection updates compact text, remains accessible, and starts 
   const current=app.$('stage-list').querySelector('[data-random-level="'+level+'"]');
   assert.equal(current.getAttribute('aria-pressed'),'true');
   assert.equal(app.$('stage-list').querySelector('.difficulty-description'),null,'no description under the buttons');
-  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/^スタート/);
+  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/^はじめから/);
  }
  app.$('stage-list').querySelector('[data-random-start]').click();
  const saved=app.storage();
@@ -53,14 +53,14 @@ test('in-progress game offers resume and a confirmed new puzzle without wiping b
  const first=app.storage().randomHorseByDifficulty.easy;
  app.$('menu-button').click();
  app.$('modal-content').querySelector('[data-action="home"]').click();
- assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/つづきから/);
- assert.ok(app.$('stage-list').querySelector('[data-new-random-start]'));
- app.$('stage-list').querySelector('[data-new-random-start]').click();
+ assert.match(app.$('stage-list').querySelector('[data-resume-start]').textContent,/つづきから/);
+ assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,false);
+ app.$('stage-list').querySelector('[data-random-start]').click();
  assert.equal(app.$('modal').open,true);
  assert.match(app.$('modal-content').textContent,/再開できなくなります/);
  app.$('modal-close').click();
  assert.equal(app.storage().randomHorseByDifficulty.easy.stageId,first.stageId);
- app.$('stage-list').querySelector('[data-new-random-start]').click();
+ app.$('stage-list').querySelector('[data-random-start]').click();
  app.$('modal-content').querySelector('[data-action="new-random-home-confirm"]').click();
  assert.equal(app.$('modal').open,false);
  assert.notEqual(app.storage().randomHorseByDifficulty.easy.stageId,first.stageId);
@@ -83,3 +83,5 @@ test('home menu keeps site return link and attribution, help remains available',
  app.$('help-button').click();
  assert.match(app.$('modal-content').textContent,/遊び方/);
 });
+
+test('start and resume are always present, no prior result or difficulty heading',async t=>{const app=await loadApp();t.after(()=>app.restore());for(const level of ['easy','normal','hard']){app.$('stage-list').querySelector('[data-random-level="'+level+'"]').click();assert.equal(app.$('stage-list').querySelector('[data-random-start]').disabled,false);assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,true);assert.equal(app.$('stage-list').querySelector('[data-last-result]'),null);assert.equal(app.$('stage-list').querySelector('.home-picker-label'),null);}});

@@ -116,7 +116,7 @@ test('reloading resumes the original seed and cards; next puzzle uses a differen
  try{initial.$('stage-list').querySelector('[data-random-start]').click();saved=structuredClone(initial.storage());}
  finally{initial.restore();}
  const app=await loadApp(saved);t.after(()=>app.restore());
- const before=descriptor(app);app.$('stage-list').querySelector('[data-random-start]').click();
+ const before=descriptor(app);app.$('stage-list').querySelector('[data-resume-start]').click();
  assert.deepEqual(session(app),saved.sessions[before.stageId]);
  app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();app.$('modal-content').querySelector('[data-action="random-retry"]').click();
  assert.notEqual(descriptor(app).seed,before.seed);
