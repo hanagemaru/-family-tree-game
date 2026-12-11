@@ -224,3 +224,9 @@ body:not(.playing) .home-ranking-button:disabled{opacity:.45}
 body:not(.playing) .home-legacy{margin-top:10px}
 @media(max-height:700px){body:not(.playing) #home-screen{align-items:flex-start;padding-top:8px}.home-wordmark{margin-bottom:12px}.home-tagline{margin-bottom:18px}body:not(.playing) .home-best-row{height:82px;margin-bottom:10px}body:not(.playing) .home-best-row strong{font-size:40px}}
 @media(prefers-reduced-motion:no-preference){body:not(.playing) .home-launch{animation:home-in .18s ease-out}@keyframes home-in{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}}
+
+/* Keep the anchor independent of legacy/replay links and the desktop grid. */
+body:not(.playing) #home-screen{align-items:flex-start;padding-top:clamp(12px,calc((100dvh - 640px)/2),110px)}
+body:not(.playing) #stage-list{display:block;width:100%;margin:0}
+body:not(.playing) .home-launch{min-width:0}
+@media(max-height:700px){body:not(.playing) #home-screen{padding-top:8px}}
