@@ -192,3 +192,35 @@ body:not(.playing) a:focus-visible{
 
 /* Contrast regression protection: older sport theme had a dark .brand>span rule. */
 body:not(.playing) .app-header .brand>span:last-child{color:#F7FAFC}
+
+/* C2 reference: condensed gothic, slight oblique, two horizontal rules. */
+body:not(.playing){background:#173528;color:#F6F8F3;background-image:radial-gradient(ellipse at 50% 12%,#284C35 0%,#173528 54%,#112C22 100%)}
+body:not(.playing) #app{padding-top:env(safe-area-inset-top)}
+body:not(.playing) .app-header{height:52px;flex-basis:52px;border:0;justify-content:flex-end}
+body:not(.playing) .app-header .brand{display:none}
+body:not(.playing) #home-screen{padding:8px 0 max(24px,env(safe-area-inset-bottom))}
+body:not(.playing) .home-launch{width:min(100%,390px)}
+.home-wordmark{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;font-weight:700;font-style:normal;text-align:center;color:#F7F7EF;line-height:1.13;letter-spacing:.025em;margin:0 0 22px;display:grid;justify-items:center;gap:4px}
+.wordmark-top{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(28px,8.5vw,39px);white-space:nowrap;width:100%}
+.wordmark-top>span{display:inline-block;transform:scaleX(.87) skewX(-8deg)}
+.wordmark-top:before,.wordmark-top:after{content:"";width:clamp(26px,10vw,47px);height:2px;background:#C9C7A5;flex:none}
+.wordmark-main{display:block;font-size:clamp(44px,13.6vw,65px);white-space:nowrap;transform:scaleX(.82) skewX(-8deg)}
+.home-tagline{text-align:center;font-size:13px;color:#D9E3D9;margin:0 0 32px;font-weight:500}
+body:not(.playing) .home-picker-label{text-align:center;color:#DBE5DA;margin-bottom:8px}
+body:not(.playing) .home-start-panel .difficulty-picker{gap:0;border:1px solid #8CA48D;border-radius:10px;padding:3px;margin-bottom:18px}
+body:not(.playing) .home-start-panel .difficulty-option{position:relative;background:transparent;border:0;border-radius:7px;min-height:48px;box-shadow:none;color:#F1F5EE;font-weight:700}
+body:not(.playing) .home-start-panel .difficulty-option.active{background:#D8C28B;color:#183528;box-shadow:none;border:0}
+body:not(.playing) .level-dot{position:absolute;top:7px;right:7px;margin:0;background:#B89B58}
+body:not(.playing) .home-best-row{height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;padding:0;margin:0 0 16px;border:0}
+body:not(.playing) .home-best-row>span{color:#DDE7DB;font-size:13px}
+body:not(.playing) .home-best-row strong{font:800 48px/1 var(--font-num);letter-spacing:0;color:#F8F8F2}
+body:not(.playing) .home-primary-button{min-height:58px;background:#DCC58A;border:1px solid #E6D3A6;border-radius:10px;box-shadow:0 3px 0 #0B2318;color:#173528;font-weight:800;font-size:20px}
+body:not(.playing) .home-primary-button:active:not(:disabled){border-bottom-width:1px;box-shadow:none}
+.home-context-slot{height:44px;display:flex;align-items:center;justify-content:center}
+body:not(.playing) .home-new-button{margin:0;min-height:44px;color:#E0E8DC}
+.home-secondary-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+body:not(.playing) .home-ranking-button{min-height:46px;margin:0;border:1px solid #829C86;border-radius:9px;color:#F1F5ED;text-decoration:none;font-size:14px}
+body:not(.playing) .home-ranking-button:disabled{opacity:.45}
+body:not(.playing) .home-legacy{margin-top:10px}
+@media(max-height:700px){body:not(.playing) #home-screen{align-items:flex-start;padding-top:8px}.home-wordmark{margin-bottom:12px}.home-tagline{margin-bottom:18px}body:not(.playing) .home-best-row{height:82px;margin-bottom:10px}body:not(.playing) .home-best-row strong{font-size:40px}}
+@media(prefers-reduced-motion:no-preference){body:not(.playing) .home-launch{animation:home-in .18s ease-out}@keyframes home-in{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}}

@@ -93,6 +93,8 @@ test('all 12 horses can be completed via the real game UI and a score breakdown 
  while(!session(app).complete&&turns++<15)tryMove(app,move(app));
  assert.equal(session(app).complete,true);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
+ assert.equal(app.$('modal').open,false,'completed board visible before result');
+ const elapsed=session(app).elapsed;app.advance(1500);assert.equal(app.$('modal').open,false);app.advance(500);assert.equal(app.$('modal').open,true);assert.equal(session(app).elapsed,elapsed);
  assert.match(app.$('modal-content').textContent,/タイム/);
  assert.ok(app.$('modal-content').querySelector('.result-time'),'result sheet shows the time');
  assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null,'no registration where online ranking is unavailable');
@@ -123,3 +125,12 @@ test('leaderboard in direct static preview is transparent about being unavailabl
  const app=await loadApp();t.after(()=>app.restore());
  assert.equal(app.$('stage-list').querySelector('[data-rank-view]'),null,'no ranking button where it cannot work');
 });
+
+for(const [label,previous,expected] of [['first',undefined,false],['improved',5000,true],['tie',0,false]]){
+ test('best marker only for strict improvement: '+label,async t=>{
+ const app=await loadApp({sessions:{},best:previous===undefined?{}:{'v6:normal':{totalMs:previous}}});t.after(()=>app.restore());
+ app.$('stage-list').querySelector('[data-random-start]').click();let turns=0;
+ while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ app.advance(2000);assert.equal(!!app.$('modal-content').querySelector('.result-badge'),expected);assert.ok(app.$('modal-content').querySelector('.result-best-row'));
+ });
+}

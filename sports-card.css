@@ -598,3 +598,34 @@ dialog#modal:focus,dialog#modal:focus-visible{outline:none}
 body.playing #game-screen #hint-button{width:auto!important;min-width:0!important;padding:6px 14px!important}
 body.playing #game-screen .hand-track{padding-inline:10px}
 body.playing #game-screen .stats .stock-line b{color:#F6FAF4!important}
+
+/* Native chrome only; existing turf and trading cards unchanged. */
+body.playing #game-screen .stats{padding-top:max(10px,env(safe-area-inset-top));background:#19372A;background-image:none;min-height:64px}
+body.playing #game-screen .stats #score-timer{color:#F6F7F1;font-size:30px;text-shadow:none}
+body.playing #game-screen .stats #placed-count{font-size:23px;text-shadow:none}
+body.playing #game-screen .stats #menu-button{background:#234434;border-color:#819C87}
+body.playing #game-screen .progress{flex:0 0 4px;background:#405849;overflow:hidden;margin:0}
+body.playing #game-screen #progress-fill{height:100%;background:#DCC58A;transition:width .22s ease}
+body.playing #game-screen #board .board-tools{background:#173528E8;border-color:#819C87;box-shadow:none}
+body.playing #game-screen #board .board-tools .icon-button,body.playing #game-screen #board .board-tools .text-button{min-height:44px;min-width:44px;height:44px}
+body.playing #game-screen .hand-section{background:#19372A}
+body.playing #game-screen #hint-button.card-hint-button{background:#DCC58A;box-shadow:0 2px 0 #7D6B40,0 4px 8px #0A203655}
+dialog#modal.result-sheet{background:#173528;color:#F6F7F1;border:1px solid #78927F;padding:12px 18px max(12px,env(safe-area-inset-bottom));border-radius:18px;box-shadow:0 -8px 40px #07180F55}
+dialog#modal.result-sheet::backdrop{background:#071C1266}
+.result-sheet .result-hero{justify-items:center;gap:5px;padding:6px 0 0}
+.result-sheet .result-clear{font:900 31px/1.2 var(--font-ui);letter-spacing:.08em;color:#DCC58A}
+.result-sheet .result-label,.result-sheet .result-sub{color:#D3E1D4}
+.result-sheet .result-time{color:#F6F7F1;font-size:56px}
+.result-best-flag{height:24px;display:grid;place-items:center}
+.result-sheet .result-badge{background:#DCC58A;border-radius:5px}
+.result-best-row,.result-counts{display:flex;justify-content:space-between;align-items:center;width:100%;border-top:1px solid #58705F;padding:11px 2px;color:#E1EAE0;font-size:14px}
+.result-best-row b{font:800 27px/1 var(--font-num)}
+.result-counts{justify-content:space-around;border-bottom:1px solid #58705F}
+.result-sheet .result-detail{border:0;margin:0}
+.result-sheet .result-detail summary,.result-sheet .result-detail .score-breakdown{color:#D3E1D4}
+.result-sheet .result-actions{display:grid;grid-auto-flow:row;grid-template-columns:1fr;gap:9px;margin:6px 0}
+.result-sheet .sheet-btn.primary{background:#DCC58A;box-shadow:none;color:#173528}
+.result-sheet .sheet-btn.secondary{background:#284838;color:#F6F7F1}
+.result-sheet .sheet-links button{color:#DCE5DB;text-decoration:none}
+@media(prefers-reduced-motion:no-preference){dialog#modal.result-sheet[open]{animation:result-in .22s ease-out}@keyframes result-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){body.playing #game-screen #progress-fill,#world.following{transition:none}}

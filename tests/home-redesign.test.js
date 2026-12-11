@@ -14,7 +14,8 @@ test('home is a minimal start menu without decorative horse cards or duplicated 
  assert.doesNotMatch(app.$('home-screen').textContent,/12頭の血統を完成させよう/,'no tagline under the title');
  assert.doesNotMatch(app.$('home-screen').textContent,/名馬の血統を、つなぐ。/);
  assert.ok(app.$('home-screen').querySelector('.home-primary-button'));
- assert.equal(app.$('home-screen').querySelector('.home-best-row'),null,'no empty best-score widget on a new visit');
+ assert.match(app.$('home-screen').querySelector('.home-best-row').textContent,/--:--/,'reserved best-score widget');
+ assert.ok(app.$('home-screen').querySelector('.home-wordmark'));
  assert.equal(app.$('stage-list').querySelectorAll('[data-random-level]').length,3);
  assert.equal(app.$('home-menu-button').getAttribute('aria-haspopup'),'dialog');
  assert.equal(app.$('help-button').hidden,true,'help is available in menu, not duplicated in header');

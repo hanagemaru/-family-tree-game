@@ -18,14 +18,14 @@ const analytics=createTracker();analytics.visit();
 const $=id=>document.getElementById(id),storageKey='family-tree-game:v1';
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let records={sessions:{},best:{}};
-try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed&&typeof parsed==='object')records={sessions:parsed.sessions||{},best:parsed.best||{},randomHorse:parsed.randomHorse||null,randomHorseByDifficulty:parsed.randomHorseByDifficulty||{},randomDifficulty:parsed.randomDifficulty||'normal',randomHorseLegacyEasy:parsed.randomHorseLegacyEasy||null,randomHorseLegacyByDifficulty:parsed.randomHorseLegacyByDifficulty||{},randomHorseLegacyV5ByDifficulty:parsed.randomHorseLegacyV5ByDifficulty||{},rankedRunTickets:parsed.rankedRunTickets||{}};}catch{}
+try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed&&typeof parsed==='object')records={sessions:parsed.sessions||{},best:parsed.best||{},randomHorse:parsed.randomHorse||null,randomHorseByDifficulty:parsed.randomHorseByDifficulty||{},randomDifficulty:parsed.randomDifficulty||'normal',randomHorseLegacyEasy:parsed.randomHorseLegacyEasy||null,randomHorseLegacyByDifficulty:parsed.randomHorseLegacyByDifficulty||{},randomHorseLegacyV5ByDifficulty:parsed.randomHorseLegacyV5ByDifficulty||{},rankedRunTickets:parsed.rankedRunTickets||{},submitted:parsed.submitted||{}};}catch{}
 if(!records.randomHorseLegacyEasy&&records.randomHorseByDifficulty?.easy?.generatorVersion===FAME_HORSE_GENERATOR_VERSION)
  records.randomHorseLegacyEasy=records.randomHorseByDifficulty.easy;
 let horseSnapshot=null,fameSnapshot=null,randomHorse=null,randomHorseError='',randomHorseByDifficulty={},randomHorseLegacyEasy=null,randomHorseLegacyByDifficulty={},randomHorseLegacyV5ByDifficulty={},horsePhotos={},horseProfiles={};
 let selectedDifficulty=HORSE_DIFFICULTIES[records.randomDifficulty]?records.randomDifficulty:'normal';
 const onlineRankingEnabled=globalThis.location?.pathname?.startsWith('/games/horse-pedigree/play/')||false;
 if(onlineRankingEnabled){const link=document.querySelector('.hub-back');if(link){link.href='https://hanage.app/games/horse-pedigree/';link.textContent='ゲーム紹介へ戻る';}}
-let pendingRun=null,rankingError='';
+let pendingRun=null,rankingError='',clearReveal=null;
 let state=null,selected=null,camera={x:0,y:0,scale:1},targetAnchor=null,hoverAnchor=null,drag=null,pan=null,frame=null,lastTick=performance.now(),lastSaved=0,diagram=null,lineFocus=null,lastLineDiagram=null,lastLineScale=null,lastLineFocus=null,dialogKind='info',pinch=null,pinchFrame=0;
 const board=$('board'),modal=$('modal'),pointers=new Map();
 const person=id=>state.stage.people.find(p=>p.id===id);
@@ -74,13 +74,13 @@ function randomStageCard(){
   '<div class="home-start-panel">',
   '<h2 class="home-picker-label">難易度を選ぶ</h2>',
   '<div class="difficulty-picker" role="group" aria-label="難易度を選ぶ">'+choices+'</div>',
-  best?'<div class="home-best-row"><span>自己ベスト</span><strong>'+bestText+'</strong></div>':'',
+  '<div class="home-best-row"><span>自己ベスト</span><strong>'+bestText+'</strong></div>',
   randomHorseError?'<p class="home-load-error" role="alert">'+escape(randomHorseError)+'</p><button type="button" class="home-new-button" data-reload>再読み込み</button>':'',
   '<button type="button" class="home-primary-button" data-random-start '+(ready?'':'disabled')+'>'+
     (ready?(resume?'つづきから':'スタート'):'問題を準備中…')+'</button>',
-  resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題</button>':'',
-  finished?'<button type="button" class="home-new-button" data-last-result>前回の結果</button>':'',
-  onlineRankingEnabled?'<button type="button" class="home-ranking-button" data-rank-view>ランキングを見る</button>':'',
+  '<div class="home-context-slot">'+(resume?'<button type="button" class="home-new-button" data-new-random-start>新しい問題</button>':finished?'<button type="button" class="home-new-button" data-last-result>前回の結果</button>':'')+'</div>',
+  
+  '<div class="home-secondary-actions">'+(onlineRankingEnabled?'<button type="button" class="home-ranking-button" data-rank-view>ランキング</button>':'<button type="button" class="home-ranking-button" disabled title="プレビューではランキング登録不可">ランキング</button>')+'<button type="button" class="home-ranking-button" data-home-help>遊び方</button></div>',
   legacyActions?'<details class="home-legacy"><summary>以前の問題</summary>'+legacyActions+'</details>':'',
   '</div>'
  ].join('');
@@ -88,7 +88,7 @@ function randomStageCard(){
 function renderHome(){
  $('stage-list').innerHTML=randomStageCard();
 }
-function openDialog(html,closeLabel='閉じる',kind='info'){dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
+function openDialog(html,closeLabel='閉じる',kind='info'){clearReveal=null;dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
 function closeDialog(){modal.close();lastTick=performance.now();}
 const sheetBtn=(action,label,kind='primary')=>`<button type="button" class="sheet-btn ${kind}" data-action="${action}">${label}</button>`;
 function confirmSheet(title,body,action,label,kind='primary'){openDialog(`<h2>${title}</h2>${body?`<p>${body}</p>`:''}<div class="sheet-actions">${sheetBtn('close','キャンセル','secondary')}${sheetBtn(action,label,kind)}</div>`,'','confirm');}
@@ -151,6 +151,7 @@ function showSources(){
 }
 $('sources-button').addEventListener('click',showSources);
 $('stage-list').addEventListener('click',e=>{
+ if(e.target.closest('[data-home-help]')){help();return;}
  const level=e.target.closest('[data-random-level]');
  if(level&&HORSE_DIFFICULTIES[level.dataset.randomLevel]){
   selectedDifficulty=level.dataset.randomLevel;records.randomDifficulty=selectedDifficulty;persist();renderHome();return;
@@ -193,7 +194,7 @@ function startRandomHorse(fresh,difficulty=selectedDifficulty){
  }catch(error){console.error('Horse difficulty generation failed',error);randomHorseError='問題の生成に失敗しました。もう一度お試しください。';renderHome();}
 }
 function start(stage,fresh=false,view=false){
- persist();const loaded=!fresh&&savedGame(stage);state=loaded||newStageGame(stage);if(state.complete&&!fresh&&!view)state=newStageGame(stage);
+ clearReveal=null;persist();const loaded=!fresh&&savedGame(stage);state=loaded||newStageGame(stage);if(state.complete&&!fresh&&!view)state=newStageGame(stage);
  records.playingStageId=stage.id;try{if(globalThis.history?.pushState&&(!history.state?.play||pendingBack))history.pushState({play:1},'');}catch{}
  if(isRandomHorseStage(stage))analytics.play(randomDescriptorForStage(stage)?.difficulty,{resumed:!!loaded&&loaded===state});else analytics.play(null);
  selected=null;targetAnchor=null;lineFocus=null;state.positions=layoutFamily(state,{minimizeCrossings:true});
@@ -212,7 +213,7 @@ function start(stage,fresh=false,view=false){
  if(view&&state.complete)results();
 }
 let pendingBack=false;
-function goHome(fromPop=false){delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
+function goHome(fromPop=false){clearReveal=null;delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
 function confirmAnswer(){confirmSheet('答えを見ますか？','残りのカードが正しく並びます。この記録は、ランキングと自己ベストに残りません。','give-up','答えを見る','danger');}
 function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage);
  const row=(action,label,extra='')=>`<button type="button" class="menu-row ${extra}" data-action="${action}">${label}</button>`;
@@ -246,6 +247,7 @@ $('hand').addEventListener('click',e=>{const action=e.target.closest('[data-acti
 function render(){renderBoard();renderHand();renderStats();renderHint();}
 function renderStats(){
  $('placed-count').textContent=state.placed.length;$('total-count').textContent=` / ${state.stage.people.length}`;
+ $('progress-fill').style.width=`${100*state.placed.length/state.stage.people.length}%`;$('game-progress').setAttribute('aria-valuenow',String(state.placed.length));$('game-progress').setAttribute('aria-valuemax',String(state.stage.people.length));
  const score=horseScore(state);
  $('timer').textContent=formatTime(state.elapsed);
  $('score-timer').textContent=formatTime(score.totalMs);
@@ -358,9 +360,10 @@ function completeGame(){
  const score=horseScore(state);
  const difficulty=randomDescriptorForStage(state.stage)?.difficulty;
  const key=bestKeyForStage(state.stage,difficulty);
- const existing=records.best[key];
- if(!existing||(existing.totalMs??existing.elapsed)>score.totalMs)records.best[key]={...score,elapsed:state.elapsed,difficulty};
- analytics.complete('clear');persist();results();
+ const existing=records.best[key],previous=existing?.totalMs??existing?.elapsed;
+ state.newPersonalBest=Number.isFinite(previous)&&score.totalMs<previous;
+ if(!Number.isFinite(previous)||score.totalMs<previous)records.best[key]={...score,elapsed:state.elapsed,difficulty};
+ analytics.complete('clear');persist();fit(true);clearReveal={state,at:performance.now()+2000};
 }
 // No voluntary hand exchange: playable cards are guaranteed by core.deal/ensurePlayable.
 function updateTransform(animate=false,refreshLines=true){board.classList.toggle('overview',camera.scale<.68);$('world').classList.toggle('following',animate);$('world').style.transform=`translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`;if(refreshLines)renderLines();}
@@ -413,8 +416,7 @@ function attempt(relation){
  if(!selected||!targetAnchor)return;const id=selected,anchor=targetAnchor,p=person(id),a=person(anchor),beforeHand=[...state.hand],outcome=place(state,id,anchor,relation);
  if(!outcome.ok){if(outcome.reason==='relation'){if(!modal.open)chooseRelations(anchor);const message=`${p.name}は${a.name}の「${relationName(relation)}」ではなさそうです。`;say(message,true);if($('placement-error'))$('placement-error').textContent=message;const button=$('modal-content').querySelector(`[data-place-relation="${relation}"]`);if(button)button.disabled=true;}renderStats();persist();return;}
  const oldAnchor=state.positions[anchor];state.positions=layoutFamily(state,{minimizeCrossings:true});camera.x+=(oldAnchor.x-state.positions[anchor].x)*camera.scale;camera.y+=(oldAnchor.y-state.positions[anchor].y)*camera.scale;lineFocus=null;
- selected=null;closeDialog();clearTargets();renderBoard(id);renderHand();animateDraw(beforeHand);renderStats();renderHint();fit(true);persist();
- if(state.complete)completeGame();
+ selected=null;closeDialog();clearTargets();renderBoard(id);renderHand();animateDraw(beforeHand);renderStats();renderHint();if(state.complete)completeGame();else{fit(true);persist();}
 }
 function showAnswer(){
  const answer=completedAnswer(state);
@@ -489,24 +491,24 @@ async function confirmRankingDelete(){
  }catch(error){openDialog('<h2>削除できませんでした</h2><p>'+escape(friendlyError(error))+'</p>','閉じる');}
 }
 function results(){
- fit();
+ clearReveal=null;fit();
  const ranked=rankedHorseStage(state.stage);
  if(state.gaveUp)return;
  if(!ranked){openDialog(`<h2 class="visually-hidden">血統図完成</h2><div class="result-hero"><span class="result-label">${escape(state.stage.title)}</span><b class="result-time">${formatTime(state.elapsed)}</b></div><div class="sheet-actions">${sheetBtn('close','盤面を見る','secondary')}${sheetBtn('random-retry-confirm','別の問題')}</div><div class="sheet-links"><button type="button" data-action="home">ホーム</button></div>`,'','result');return;}
  const score=horseScore(state),difficulty=randomDescriptorForStage(state.stage)?.difficulty;
  const best=records.best[bestKeyForStage(state.stage,difficulty)];
- const wasBest=best&&Math.round(best.totalMs)===score.totalMs;
+ const wasBest=state.newPersonalBest===true;
  const canRank=onlineRankingEnabled&&isCurrentRankedStage(state.stage),submitted=!!records.submitted?.[state.stage.id];
- const primary=canRank&&!submitted?sheetBtn('ranking-submit','ランキングに登録'):sheetBtn('random-retry-confirm','別の問題');
- const links=[canRank?'<button type="button" data-action="ranking-view">ランキング</button>':'',canRank&&!submitted?'<button type="button" data-action="random-retry-confirm">別の問題</button>':'','<button type="button" data-action="home">ホーム</button>'].join('');
+ const primary=sheetBtn('random-retry-confirm','もう1問');
+ const links=[canRank&&!submitted?'<button type="button" data-action="ranking-submit">ランキング登録</button>':canRank?'<button type="button" data-action="ranking-view">ランキング</button>':'','<button type="button" data-action="home">ホーム</button>'].join('');
  openDialog(`<h2 class="visually-hidden">血統図完成</h2>
-  <div class="result-hero"><span class="result-label">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · タイム</span><b class="result-time">${formatTime(score.totalMs)}</b>${wasBest?'<span class="result-badge">自己ベスト</span>':best?`<span class="result-sub">自己ベスト ${formatTime(best.totalMs)}</span>`:''}${submitted?'<span class="result-sub">ランキング登録ずみ</span>':''}</div>
+  <div class="result-hero"><span class="result-clear">CLEAR</span><span class="result-label">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · クリアタイム</span><b class="result-time">${formatTime(score.totalMs)}</b><div class="result-best-flag">${wasBest?'<span class="result-badge">NEW BEST</span>':''}</div><div class="result-best-row"><span>自己ベスト</span><b>${best?formatTime(best.totalMs??best.elapsed):'--:--'}</b></div><div class="result-counts"><span>ヒント ${score.hints}回</span><span>ミス ${score.errors}回</span></div>${submitted?'<span class="result-sub">ランキング登録ずみ</span>':''}</div>
   <details class="result-detail"><summary>内訳</summary><div class="score-breakdown">
    <span>実プレイ時間</span><span>${formatTime(score.timeMs)}</span>
    <span>ヒント（${score.hints}頭）</span><span>+${score.hintMs/1000}秒</span>
    <span>誤回答（${score.errors}回）</span><span>+${score.mistakeMs/1000}秒</span>
   </div></details>
-  <div class="sheet-actions">${sheetBtn('close','盤面を見る','secondary')}${primary}</div>
+  <div class="sheet-actions result-actions">${primary}${sheetBtn('close','完成図を見る','secondary')}</div>
   <div class="sheet-links">${links}</div>`,'','result');
 }
 // Pointer events unify mouse, pen and touch. No HTML Drag and Drop dependency on iOS.
@@ -612,7 +614,7 @@ $('nodes').addEventListener('click',e=>{if(e.detail!==0)return;const node=e.targ
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&state){cancelDrag();clearSelection();}});
 let previousWidth=0,previousHeight=0;
 new ResizeObserver(()=>{if(!state||!board.clientWidth||!board.clientHeight)return;if(!previousWidth||!previousHeight||camera.scale<=0){previousWidth=board.clientWidth;previousHeight=board.clientHeight;fit(false);return;}camera.x+=(board.clientWidth-previousWidth)/2;camera.y+=(board.clientHeight-previousHeight)/2;previousWidth=board.clientWidth;previousHeight=board.clientHeight;updateTransform();positionHintButton();}).observe(board);
-setInterval(()=>{const now=performance.now(),playingSheet=dialogKind==='relation'||dialogKind==='anchor'||dialogKind==='horse-profile';if(state&&!state.complete&&!document.hidden&&(!modal.open||playingSheet)){state.elapsed+=Math.max(0,Math.min(now-lastTick,1500));$('timer').textContent=formatTime(state.elapsed);$('score-timer').textContent=formatTime(horseScore(state).totalMs);if(now-lastSaved>10000){persist();lastSaved=now;}}lastTick=now;},500);
+setInterval(()=>{const now=performance.now();if(clearReveal&&now>=clearReveal.at&&!document.hidden){const reveal=clearReveal;clearReveal=null;if(state===reveal.state&&state.complete&&!state.gaveUp&&!modal.open)results();}const playingSheet=dialogKind==='relation'||dialogKind==='anchor'||dialogKind==='horse-profile';if(state&&!state.complete&&!document.hidden&&(!modal.open||playingSheet)){state.elapsed+=Math.max(0,Math.min(now-lastTick,1500));$('timer').textContent=formatTime(state.elapsed);$('score-timer').textContent=formatTime(horseScore(state).totalMs);if(now-lastSaved>10000){persist();lastSaved=now;}}lastTick=now;},500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDrag();finishPinch();pointers.clear();pan=null;persist();}lastTick=performance.now();});window.addEventListener('pagehide',persist);
 document.addEventListener('error',event=>{
  if(event.target?.matches?.('img.horse-photo'))event.target.hidden=true;
