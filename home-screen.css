@@ -276,3 +276,14 @@ body:not(.playing) .home-resume-button:disabled{color:#91A498;border-color:#4C66
 body:not(.playing) .home-ranking-button{background:transparent;border-color:transparent;color:#C9D8CB;font-size:13px;font-weight:500;text-decoration:underline;text-decoration-color:#829987;text-underline-offset:4px}
 body:not(.playing) .home-ranking-button:disabled{opacity:.45;text-decoration:none}
 @media(max-height:700px){body:not(.playing) .home-best-row strong{font-size:30px}}
+
+/* 5th preview: a little more color, less button area. The wordmark is untouched. */
+body:not(.playing) .home-start-panel{width:min(100%,300px);margin-inline:auto}
+body:not(.playing) .home-start-panel .difficulty-picker{border-color:#76937A;padding:2px}
+body:not(.playing) .home-start-panel .difficulty-option{min-height:44px;padding:7px 3px;font-size:14px}
+body:not(.playing) .home-start-panel .difficulty-option.active{background:#317747;color:#fff;box-shadow:inset 0 0 0 1px #9DC4A0}
+body:not(.playing) .home-primary-button{min-height:48px;padding:8px 12px;border:1px solid #F0D591;background:#E6BE5D;color:#173528;font-size:16px;border-radius:9px}
+body:not(.playing) .home-resume-button{min-height:44px;padding:7px 12px;border-color:#78A184;background:#2B5840;color:#F1F6EE;font-size:14px;border-radius:9px}
+body:not(.playing) .home-resume-button:disabled{background:transparent;border-color:#536D59;color:#91A498}
+body:not(.playing) .home-ranking-button{min-height:44px;padding:7px 4px}
+body:not(.playing) .home-play-actions{gap:8px;margin-bottom:12px}

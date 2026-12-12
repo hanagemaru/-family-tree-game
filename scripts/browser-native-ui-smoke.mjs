@@ -19,7 +19,7 @@ try{
   assert.equal(font.loaded,true);assert.match(font.family,/Senobi Title/);assert.doesNotMatch(font.ui,/Senobi/);
   const measure=()=>page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height,r.bottom]};return {start:rect('[data-random-start]'),resume:rect('[data-resume-start]'),word:rect('.wordmark-main'),scroll:document.documentElement.scrollWidth,window:innerWidth,height:innerHeight}});
   await page.locator('.home-launch').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
-  const before=await measure();assert.ok(before.scroll<=width+1);assert.ok(before.start[4]<=before.height);assert.ok(before.resume[4]<=before.height);assert.ok(before.word[0]>=-1&&before.word[0]+before.word[2]<=width+1);
+  const before=await measure();assert.ok(before.scroll<=width+1);assert.ok(before.start[2]<=300&&before.start[3]>=44&&before.start[3]<=50);assert.ok(before.resume[3]>=44&&before.resume[3]<=46);assert.ok(before.start[4]<=before.height);assert.ok(before.resume[4]<=before.height);assert.ok(before.word[0]>=-1&&before.word[0]+before.word[2]<=width+1);
   assert.equal(await page.locator('[data-resume-start]').isDisabled(),true);
   for(const level of ['easy','hard','normal']){await page.locator('[data-random-level="'+level+'"]').click();const after=await measure();assert.deepEqual(after.start,before.start);assert.deepEqual(after.resume,before.resume);}
   await page.locator('#home-menu-button').click();assert.equal(await page.locator('#modal [data-action="help"]').count(),0);await page.locator('#modal-close').click();
@@ -36,6 +36,7 @@ try{
     return {complete:store().sessions[d.stageId].complete,visible:!document.getElementById('clear-banner').hidden,modal:document.getElementById('modal').open,nodes:document.querySelectorAll('[data-node]').length};
    });
    assert.deepEqual(solved,{complete:true,visible:true,modal:false,nodes:12});
+   const celebration=await page.evaluate(()=>{const s=document.querySelector('.clear-stamp'),b=document.querySelector('#board').getBoundingClientRect(),r=s.getBoundingClientRect();return {label:s.textContent,animation:getComputedStyle(s).animationName,sparks:document.querySelectorAll('.clear-sparks i').length,within:r.width<=b.width+1};});assert.match(celebration.label,/CLEAR!/);assert.equal(celebration.animation,'clear-v2-stamp');assert.equal(celebration.sparks,12);assert.equal(celebration.within,true);
    await page.locator('#modal.result-sheet[open]').waitFor({timeout:5000});assert.equal(await page.locator('#clear-banner').isHidden(),true);await page.locator('[data-action="close"]').click();
    await page.locator('#menu-button').click();await page.locator('[data-action="home"]').click();
    assert.equal(await page.locator('[data-resume-start]').isDisabled(),true);

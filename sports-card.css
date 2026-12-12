@@ -645,3 +645,32 @@ body.playing #game-screen.clear-celebrating #progress-fill{background:#E6D4A0}
  @keyframes clear-word-in{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:scale(1)}}
 }
 @media(prefers-reduced-motion:reduce){body.playing #game-screen #clear-glow{box-shadow:inset 0 0 0 2px #DCC58A88}}
+
+/* A stronger, one-shot celebration: central stamp, outward gold sparks, sweeping light.
+ * Stamp clears the board in ~1.1 s, leaving the full pedigree visible before the result. */
+body.playing #game-screen #clear-glow{z-index:8;overflow:hidden;box-shadow:inset 0 0 0 3px #F4CB68,inset 0 0 40px #F0BD5C50;pointer-events:none}
+body.playing #game-screen .clear-stamp{position:absolute;left:50%;top:50%;width:max-content;max-width:90%;display:grid;justify-items:center;gap:4px;padding:14px clamp(22px,7vw,42px) 13px;background:#102E22F2;border:1px solid #F5D486;border-radius:12px;box-shadow:0 5px 24px #07190FB0,0 0 24px #F4C96360;transform:translate(-50%,-50%);color:#F5D486}
+.clear-stamp strong{font:900 clamp(44px,12vw,72px)/1 var(--font-ui);letter-spacing:.045em;text-shadow:0 2px 0 #805622}
+.clear-stamp span{font:700 14px/1.3 var(--font-ui);color:#FFF3D8;letter-spacing:.1em}
+.clear-sweep{position:absolute;inset:-25%;background:linear-gradient(112deg,transparent 37%,#FCE5A23D 47%,#FFF3C774 50%,#FCE5A23D 53%,transparent 63%);opacity:0}
+.clear-sparks{position:absolute;inset:0;overflow:hidden}
+.clear-sparks i{position:absolute;left:var(--x);top:var(--y);width:7px;height:13px;border-radius:1px;background:#F8D16E;box-shadow:0 0 8px #FFE6A5A0;opacity:0}
+.clear-sparks i:nth-child(3n){width:8px;height:8px;background:#FFF1CE}
+body.playing #game-screen .clear-banner{background:linear-gradient(90deg,#19372A,#2C4D35,#19372A);border-top:1px solid #D9BC68}
+.clear-banner strong{font-size:clamp(32px,9vw,44px);color:#F4CE72;text-shadow:0 2px 8px #0B2015}
+body.playing #game-screen.clear-celebrating #progress-fill{background:#F3C960;box-shadow:0 0 12px #F5D17B}
+@media(prefers-reduced-motion:no-preference){
+ body.playing #game-screen.clear-celebrating #clear-glow{animation:clear-v2-frame 2s ease-out both}
+ body.playing #game-screen.clear-celebrating .clear-stamp{animation:clear-v2-stamp 1.15s cubic-bezier(.2,.75,.3,1) both}
+ body.playing #game-screen.clear-celebrating .clear-sweep{animation:clear-v2-sweep .8s ease-out both}
+ body.playing #game-screen.clear-celebrating .clear-sparks i{animation:clear-v2-spark 1.35s ease-out var(--delay) both}
+ @keyframes clear-v2-frame{0%{box-shadow:inset 0 0 0 2px #F4CB68,inset 0 0 12px #F0BD5C20}18%{box-shadow:inset 0 0 0 4px #FBE2A0,inset 0 0 60px #F0BD5C85}100%{box-shadow:inset 0 0 0 2px #F4CB6870,inset 0 0 25px #F0BD5C18}}
+ @keyframes clear-v2-stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}35%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) scale(.96)}}
+ @keyframes clear-v2-sweep{0%{opacity:0;transform:translateX(-65%)}20%{opacity:1}85%{opacity:.8}100%{opacity:0;transform:translateX(65%)}}
+ @keyframes clear-v2-spark{0%{opacity:0;transform:translate(calc(var(--dx) * -1),calc(var(--dy) * -1)) rotate(0deg) scale(.5)}18%{opacity:1}55%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.55)}}
+}
+@media(prefers-reduced-motion:reduce){
+ body.playing #game-screen .clear-stamp{top:8px;transform:translateX(-50%);padding:5px 18px;gap:0}
+ .clear-stamp strong{font-size:28px}
+ .clear-stamp span{font-size:11px}
+}
