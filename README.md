@@ -64,3 +64,6 @@ ES Modulesを使用するため、`index.html` の直接ファイル開きでは
 - `docs/review-2026-10-15.md`: 操作の再設計後の自己レビューと修正記録
 
 企画元: [hanage-ideas / new-game-ideas.md](https://github.com/hanagemaru/hanage-ideas/blob/main/games/new-game-ideas.md)
+
+### タイトル書体のビルド（UI刷新ブランチ）
+通常の `npm run build` 後、`python3 -m pip install 'fonttools[woff]==4.61.1'` と `python3 scripts/prepare-title-font.py` で公式せのびゴシック Bold のタイトル専用WOFF2を生成します。ローカル `npm run dev` で見る場合は `python3 scripts/prepare-title-font.py .` とします。Cloudflareプレビュー・本番用CIではフォント準備を自動化し、取得・収録検証に失敗した場合は公開しません。フォント原本はGitに含めません。

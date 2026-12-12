@@ -598,3 +598,79 @@ dialog#modal:focus,dialog#modal:focus-visible{outline:none}
 body.playing #game-screen #hint-button{width:auto!important;min-width:0!important;padding:6px 14px!important}
 body.playing #game-screen .hand-track{padding-inline:10px}
 body.playing #game-screen .stats .stock-line b{color:#F6FAF4!important}
+
+/* Native chrome only; existing turf and trading cards unchanged. */
+body.playing #game-screen .stats{padding-top:max(10px,env(safe-area-inset-top));background:#19372A;background-image:none;min-height:64px}
+body.playing #game-screen .stats #score-timer{color:#F6F7F1;font-size:30px;text-shadow:none}
+body.playing #game-screen .stats #placed-count{font-size:23px;text-shadow:none}
+body.playing #game-screen .stats #menu-button{background:#234434;border-color:#819C87}
+body.playing #game-screen .progress{flex:0 0 4px;background:#405849;overflow:hidden;margin:0}
+body.playing #game-screen #progress-fill{height:100%;background:#DCC58A;transition:width .22s ease}
+body.playing #game-screen #board .board-tools{background:#173528E8;border-color:#819C87;box-shadow:none}
+body.playing #game-screen #board .board-tools .icon-button,body.playing #game-screen #board .board-tools .text-button{min-height:44px;min-width:44px;height:44px}
+body.playing #game-screen .hand-section{background:#19372A}
+body.playing #game-screen #hint-button.card-hint-button{background:#DCC58A;box-shadow:0 2px 0 #7D6B40,0 4px 8px #0A203655}
+dialog#modal.result-sheet{background:#173528;color:#F6F7F1;border:1px solid #78927F;padding:12px 18px max(12px,env(safe-area-inset-bottom));border-radius:18px;box-shadow:0 -8px 40px #07180F55}
+dialog#modal.result-sheet::backdrop{background:#071C1266}
+.result-sheet .result-hero{justify-items:center;gap:5px;padding:6px 0 0}
+.result-sheet .result-clear{font:900 31px/1.2 var(--font-ui);letter-spacing:.08em;color:#DCC58A}
+.result-sheet .result-label,.result-sheet .result-sub{color:#D3E1D4}
+.result-sheet .result-time{color:#F6F7F1;font-size:56px}
+.result-best-flag{height:24px;display:grid;place-items:center}
+.result-sheet .result-badge{background:#DCC58A;border-radius:5px}
+.result-best-row,.result-counts{display:flex;justify-content:space-between;align-items:center;width:100%;border-top:1px solid #58705F;padding:11px 2px;color:#E1EAE0;font-size:14px}
+.result-best-row b{font:800 27px/1 var(--font-num)}
+.result-counts{justify-content:space-around;border-bottom:1px solid #58705F}
+.result-sheet .result-detail{border:0;margin:0}
+.result-sheet .result-detail summary,.result-sheet .result-detail .score-breakdown{color:#D3E1D4}
+.result-sheet .result-actions{display:grid;grid-auto-flow:row;grid-template-columns:1fr;gap:9px;margin:6px 0}
+.result-sheet .sheet-btn.primary{background:#DCC58A;box-shadow:none;color:#173528}
+.result-sheet .sheet-btn.secondary{background:#284838;color:#F6F7F1}
+.result-sheet .sheet-links button{color:#DCE5DB;text-decoration:none}
+@media(prefers-reduced-motion:no-preference){dialog#modal.result-sheet[open]{animation:result-in .22s ease-out}@keyframes result-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){body.playing #game-screen #progress-fill,#world.following{transition:none}}
+
+/* Completion beat: the entire board remains visible; the former hand area becomes a status banner.
+ * No confetti, full-screen flash, audio, or changes to the card artwork. */
+body.playing #game-screen #clear-glow{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 2px #DCC58A88,inset 0 0 38px #DCC58A22}
+body.playing #game-screen .clear-banner{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:12px;background:#19372A;color:#E9E6D2;pointer-events:none;padding:6px 12px}
+.clear-banner strong{font:800 clamp(25px,8vw,36px)/1 var(--font-ui);letter-spacing:.09em;color:#DCC58A}
+.clear-banner span{font:700 13px/1.4 var(--font-ui);white-space:nowrap}
+body.playing #game-screen.clear-celebrating .complete-actions{visibility:hidden}
+body.playing #game-screen.clear-celebrating #progress-fill{background:#E6D4A0}
+@media(prefers-reduced-motion:no-preference){
+ body.playing #game-screen.clear-celebrating #clear-glow{animation:clear-board-glow 1.9s ease-out both}
+ body.playing #game-screen.clear-celebrating .clear-banner strong{animation:clear-word-in .38s cubic-bezier(.2,.75,.3,1) both}
+ @keyframes clear-board-glow{0%{opacity:0}20%{opacity:1;box-shadow:inset 0 0 0 3px #E3D19AB0,inset 0 0 54px #DCC58A44}100%{opacity:.28}}
+ @keyframes clear-word-in{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:scale(1)}}
+}
+@media(prefers-reduced-motion:reduce){body.playing #game-screen #clear-glow{box-shadow:inset 0 0 0 2px #DCC58A88}}
+
+/* A stronger, one-shot celebration: central stamp, outward gold sparks, sweeping light.
+ * Stamp clears the board in ~1.1 s, leaving the full pedigree visible before the result. */
+body.playing #game-screen #clear-glow{z-index:8;overflow:hidden;box-shadow:inset 0 0 0 3px #F4CB68,inset 0 0 40px #F0BD5C50;pointer-events:none}
+body.playing #game-screen .clear-stamp{position:absolute;left:50%;top:50%;width:max-content;max-width:90%;display:grid;justify-items:center;gap:4px;padding:14px clamp(22px,7vw,42px) 13px;background:#102E22F2;border:1px solid #F5D486;border-radius:12px;box-shadow:0 5px 24px #07190FB0,0 0 24px #F4C96360;transform:translate(-50%,-50%);color:#F5D486}
+.clear-stamp strong{font:900 clamp(44px,12vw,72px)/1 var(--font-ui);letter-spacing:.045em;text-shadow:0 2px 0 #805622}
+.clear-stamp span{font:700 14px/1.3 var(--font-ui);color:#FFF3D8;letter-spacing:.1em}
+.clear-sweep{position:absolute;inset:-25%;background:linear-gradient(112deg,transparent 37%,#FCE5A23D 47%,#FFF3C774 50%,#FCE5A23D 53%,transparent 63%);opacity:0}
+.clear-sparks{position:absolute;inset:0;overflow:hidden}
+.clear-sparks i{position:absolute;left:var(--x);top:var(--y);width:7px;height:13px;border-radius:1px;background:#F8D16E;box-shadow:0 0 8px #FFE6A5A0;opacity:0}
+.clear-sparks i:nth-child(3n){width:8px;height:8px;background:#FFF1CE}
+body.playing #game-screen .clear-banner{background:linear-gradient(90deg,#19372A,#2C4D35,#19372A);border-top:1px solid #D9BC68}
+.clear-banner strong{font-size:clamp(32px,9vw,44px);color:#F4CE72;text-shadow:0 2px 8px #0B2015}
+body.playing #game-screen.clear-celebrating #progress-fill{background:#F3C960;box-shadow:0 0 12px #F5D17B}
+@media(prefers-reduced-motion:no-preference){
+ body.playing #game-screen.clear-celebrating #clear-glow{animation:clear-v2-frame 2s ease-out both}
+ body.playing #game-screen.clear-celebrating .clear-stamp{animation:clear-v2-stamp 1.15s cubic-bezier(.2,.75,.3,1) both}
+ body.playing #game-screen.clear-celebrating .clear-sweep{animation:clear-v2-sweep .8s ease-out both}
+ body.playing #game-screen.clear-celebrating .clear-sparks i{animation:clear-v2-spark 1.35s ease-out var(--delay) both}
+ @keyframes clear-v2-frame{0%{box-shadow:inset 0 0 0 2px #F4CB68,inset 0 0 12px #F0BD5C20}18%{box-shadow:inset 0 0 0 4px #FBE2A0,inset 0 0 60px #F0BD5C85}100%{box-shadow:inset 0 0 0 2px #F4CB6870,inset 0 0 25px #F0BD5C18}}
+ @keyframes clear-v2-stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}35%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) scale(.96)}}
+ @keyframes clear-v2-sweep{0%{opacity:0;transform:translateX(-65%)}20%{opacity:1}85%{opacity:.8}100%{opacity:0;transform:translateX(65%)}}
+ @keyframes clear-v2-spark{0%{opacity:0;transform:translate(calc(var(--dx) * -1),calc(var(--dy) * -1)) rotate(0deg) scale(.5)}18%{opacity:1}55%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.55)}}
+}
+@media(prefers-reduced-motion:reduce){
+ body.playing #game-screen .clear-stamp{top:8px;transform:translateX(-50%);padding:5px 18px;gap:0}
+ .clear-stamp strong{font-size:28px}
+ .clear-stamp span{font-size:11px}
+}

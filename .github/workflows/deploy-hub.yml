@@ -11,6 +11,7 @@ on:
       - '*.css'
       - 'data/**'
       - 'scripts/build.mjs'
+      - 'scripts/prepare-title-font.py'
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +41,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm test
       - run: npm run build
+      - name: Prepare selected title-only font
+        run: |
+          python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1'
+          python3 scripts/prepare-title-font.py
+          test -s dist/assets/title/senobi-title.woff2
       - name: Deploy only the horse-pedigree-hub Worker and its routes
         run: npx --yes wrangler@4.47.0 deploy --config wrangler.hub.jsonc
         env:

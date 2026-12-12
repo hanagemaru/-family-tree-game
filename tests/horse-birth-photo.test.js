@@ -71,11 +71,12 @@ test('no photo with an unverified image license is published',()=>{
 test('licensed photo is displayed on cards and its individual attribution is reachable',async t=>{
  if(!Object.keys(media.horses).length)return; // no licensed photos before collector has run
  let generated;
- for(let seed=1;seed<=5;seed++){
+ for(let seed=1;seed<=20;seed++){
   const attempt=generateRandomHorseSession(pedigree,'photo-test-'+seed,{
    version:CURRENT_HORSE_GENERATOR_VERSION,difficulty:'easy',fameSnapshot
   });
-  if(attempt.stage.people.some(p=>media.horses[p.id])){generated=attempt;break;}
+  const initial=newGame(attempt.stage,seededRandom('deck:'+attempt.descriptor.seed));
+  if([...initial.placed,...initial.hand].some(id=>media.horses[id])){generated=attempt;break;}
  }
  assert.ok(generated,'the top-15% beginner mode should find at least one verified photo');
  const descriptor=generated.descriptor;
@@ -83,7 +84,7 @@ test('licensed photo is displayed on cards and its individual attribution is rea
  const app=await loadApp({sessions:{[generated.stage.id]:state},best:{},
   randomHorseByDifficulty:{easy:descriptor},randomDifficulty:'easy'});
  t.after(()=>app.restore());
- app.$('stage-list').querySelector('[data-random-start]').click();
+ app.$('stage-list').querySelector('[data-resume-start]').click();
  const images=[
   ...app.$('hand').querySelectorAll('.horse-photo'),
   ...app.$('nodes').querySelectorAll('.horse-photo')

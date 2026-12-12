@@ -14,10 +14,11 @@ test('home is a minimal start menu without decorative horse cards or duplicated 
  assert.doesNotMatch(app.$('home-screen').textContent,/12頭の血統を完成させよう/,'no tagline under the title');
  assert.doesNotMatch(app.$('home-screen').textContent,/名馬の血統を、つなぐ。/);
  assert.ok(app.$('home-screen').querySelector('.home-primary-button'));
- assert.equal(app.$('home-screen').querySelector('.home-best-row'),null,'no empty best-score widget on a new visit');
+ assert.match(app.$('home-screen').querySelector('.home-best-row').textContent,/--:--/,'reserved best-score widget');
+ assert.ok(app.$('home-screen').querySelector('.home-wordmark'));
  assert.equal(app.$('stage-list').querySelectorAll('[data-random-level]').length,3);
  assert.equal(app.$('home-menu-button').getAttribute('aria-haspopup'),'dialog');
- assert.equal(app.$('help-button').hidden,true,'help is available in menu, not duplicated in header');
+ assert.equal(app.$('help-button').hidden,true,'help is available directly on home, not duplicated in header');
  assert.equal(app.$('home-screen').querySelector('.help-nav'),null);
  assert.equal(app.$('home-screen').querySelectorAll('.home-preview-card').length,0);
  const markup=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -37,7 +38,7 @@ test('difficulty selection updates compact text, remains accessible, and starts 
   const current=app.$('stage-list').querySelector('[data-random-level="'+level+'"]');
   assert.equal(current.getAttribute('aria-pressed'),'true');
   assert.equal(app.$('stage-list').querySelector('.difficulty-description'),null,'no description under the buttons');
-  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/^スタート/);
+  assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/^はじめから/);
  }
  app.$('stage-list').querySelector('[data-random-start]').click();
  const saved=app.storage();
@@ -52,14 +53,14 @@ test('in-progress game offers resume and a confirmed new puzzle without wiping b
  const first=app.storage().randomHorseByDifficulty.easy;
  app.$('menu-button').click();
  app.$('modal-content').querySelector('[data-action="home"]').click();
- assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/つづきから/);
- assert.ok(app.$('stage-list').querySelector('[data-new-random-start]'));
- app.$('stage-list').querySelector('[data-new-random-start]').click();
+ assert.match(app.$('stage-list').querySelector('[data-resume-start]').textContent,/つづきから/);
+ assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,false);
+ app.$('stage-list').querySelector('[data-random-start]').click();
  assert.equal(app.$('modal').open,true);
  assert.match(app.$('modal-content').textContent,/再開できなくなります/);
  app.$('modal-close').click();
  assert.equal(app.storage().randomHorseByDifficulty.easy.stageId,first.stageId);
- app.$('stage-list').querySelector('[data-new-random-start]').click();
+ app.$('stage-list').querySelector('[data-random-start]').click();
  app.$('modal-content').querySelector('[data-action="new-random-home-confirm"]').click();
  assert.equal(app.$('modal').open,false);
  assert.notEqual(app.storage().randomHorseByDifficulty.easy.stageId,first.stageId);
@@ -69,9 +70,9 @@ test('home menu keeps site return link and attribution, help remains available',
  const app=await loadApp();t.after(()=>app.restore());
  app.$('home-menu-button').click();
  assert.equal(app.$('modal').open,true);
- const menuHelp=app.$('modal-content').querySelector('[data-action="help"]');
- assert.ok(menuHelp,'help entry must remain discoverable from the one-button menu');
- menuHelp.click();
+ assert.equal(app.$('modal-content').querySelector('[data-action="help"]'),null,'home menu has no duplicate help');
+ app.$('modal-close').click();
+ app.$('stage-list').querySelector('[data-home-help]').click();
  assert.match(app.$('modal-content').textContent,/遊び方/);
  app.$('modal-close').click();
  app.$('home-menu-button').click();
@@ -82,3 +83,7 @@ test('home menu keeps site return link and attribution, help remains available',
  app.$('help-button').click();
  assert.match(app.$('modal-content').textContent,/遊び方/);
 });
+
+test('start and resume are always present, no prior result or difficulty heading',async t=>{const app=await loadApp();t.after(()=>app.restore());for(const level of ['easy','normal','hard']){app.$('stage-list').querySelector('[data-random-level="'+level+'"]').click();assert.equal(app.$('stage-list').querySelector('[data-random-start]').disabled,false);assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,true);assert.equal(app.$('stage-list').querySelector('[data-last-result]'),null);assert.equal(app.$('stage-list').querySelector('.home-picker-label'),null);}});
+
+test('in-game menu retains contextual help while home has a direct help action',async t=>{const app=await loadApp();t.after(()=>app.restore());app.$('stage-list').querySelector('[data-random-start]').click();app.$('menu-button').click();assert.ok(app.$('modal-content').querySelector('[data-action="help"]'));});

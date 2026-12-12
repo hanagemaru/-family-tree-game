@@ -35,8 +35,8 @@ test('difficulty selector starts all three versions and saves them independently
  assert.equal(Object.keys(storage.randomHorseByDifficulty).length,3);
  assert.deepEqual(levels.map(k=>storage.randomHorseByDifficulty[k].stageId),levels.map(k=>generated[k].stageId));
  app.$('stage-list').querySelector('[data-random-level="easy"]').click();
- assert.match(app.$('stage-list').querySelector('[data-random-start]').textContent,/つづきから/);
- app.$('stage-list').querySelector('[data-random-start]').click();
+ assert.match(app.$('stage-list').querySelector('[data-resume-start]').textContent,/つづきから/);
+ app.$('stage-list').querySelector('[data-resume-start]').click();
  assert.equal(app.storage().randomHorseByDifficulty.easy.stageId,generated.easy.stageId);
  assert.equal(app.storage().sessions[generated.easy.stageId].placed.length,1);
  app.$('menu-button').click();
@@ -56,8 +56,8 @@ test('difficulty selection survives reload and resumes correct question per diff
  }finally{app.restore();}
  const reopened=await loadApp(stored);t.after(()=>reopened.restore());
  assert.equal(reopened.$('stage-list').querySelector('[data-random-level="hard"]').getAttribute('aria-pressed'),'true');
- assert.match(reopened.$('stage-list').querySelector('[data-random-start]').textContent,/つづきから/);
- reopened.$('stage-list').querySelector('[data-random-start]').click();
+ assert.match(reopened.$('stage-list').querySelector('[data-resume-start]').textContent,/つづきから/);
+ reopened.$('stage-list').querySelector('[data-resume-start]').click();
  const descriptor=stored.randomHorseByDifficulty.hard;
  assert.deepEqual(reopened.storage().sessions[descriptor.stageId],stored.sessions[descriptor.stageId]);
 });

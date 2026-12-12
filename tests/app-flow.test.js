@@ -93,6 +93,9 @@ test('all 12 horses can be completed via the real game UI and a score breakdown 
  while(!session(app).complete&&turns++<15)tryMove(app,move(app));
  assert.equal(session(app).complete,true);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
+ assert.equal(app.$('modal').open,false,'completed board visible before result');
+ assert.equal(app.$('clear-banner').hidden,false);assert.equal(app.$('clear-glow').hidden,false);assert.ok(app.$('game-screen').classList.contains('clear-celebrating'));
+ const elapsed=session(app).elapsed;app.advance(1500);assert.equal(app.$('modal').open,false);assert.equal(app.$('clear-banner').hidden,false);app.advance(500);assert.equal(app.$('modal').open,true);assert.equal(session(app).elapsed,elapsed);assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('clear-glow').hidden,true);assert.equal(app.$('game-screen').classList.contains('clear-celebrating'),false);
  assert.match(app.$('modal-content').textContent,/タイム/);
  assert.ok(app.$('modal-content').querySelector('.result-time'),'result sheet shows the time');
  assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null,'no registration where online ranking is unavailable');
@@ -105,6 +108,7 @@ test('full surrender never grants ranked win or a personal best',async t=>{
  app.$('modal-content').querySelector('[data-action="give-up-confirm"]').click();
  app.$('modal-content').querySelector('[data-action="give-up"]').click();
  assert.equal(session(app).gaveUp,true);
+ assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('clear-glow').hidden,true);app.advance(2500);assert.equal(app.$('modal').open,false);
  assert.equal(app.storage().best['v6:normal'],undefined);
  assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
@@ -114,7 +118,7 @@ test('reloading resumes the original seed and cards; next puzzle uses a differen
  try{initial.$('stage-list').querySelector('[data-random-start]').click();saved=structuredClone(initial.storage());}
  finally{initial.restore();}
  const app=await loadApp(saved);t.after(()=>app.restore());
- const before=descriptor(app);app.$('stage-list').querySelector('[data-random-start]').click();
+ const before=descriptor(app);app.$('stage-list').querySelector('[data-resume-start]').click();
  assert.deepEqual(session(app),saved.sessions[before.stageId]);
  app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();app.$('modal-content').querySelector('[data-action="random-retry"]').click();
  assert.notEqual(descriptor(app).seed,before.seed);
@@ -123,3 +127,14 @@ test('leaderboard in direct static preview is transparent about being unavailabl
  const app=await loadApp();t.after(()=>app.restore());
  assert.equal(app.$('stage-list').querySelector('[data-rank-view]'),null,'no ranking button where it cannot work');
 });
+
+for(const [label,previous,expected] of [['first',undefined,false],['improved',5000,true],['tie',0,false]]){
+ test('best marker only for strict improvement: '+label,async t=>{
+ const app=await loadApp({sessions:{},best:previous===undefined?{}:{'v6:normal':{totalMs:previous}}});t.after(()=>app.restore());
+ app.$('stage-list').querySelector('[data-random-start]').click();let turns=0;
+ while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ app.advance(2000);assert.equal(!!app.$('modal-content').querySelector('.result-badge'),expected);assert.ok(app.$('modal-content').querySelector('.result-best-row'));
+ });
+}
+
+test('leaving the completed board during the celebration never opens a stale result',async t=>{const app=await setup(t);let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));assert.equal(app.$('clear-banner').hidden,false);app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();app.advance(2500);assert.equal(app.$('home-screen').hidden,false);assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('modal').open,false);});

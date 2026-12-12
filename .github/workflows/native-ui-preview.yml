@@ -1,0 +1,47 @@
+name: Native UI isolated preview
+on:
+  push:
+    branches: [feature/native-ui-preview-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: horse-pedigree-native-ui-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.ref_name == 'feature/native-ui-preview-20261211'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run build
+      - name: Build additional licensed font specimens
+        run: |
+          python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1' 'Pillow==12.0.0'
+          python3 scripts/prepare-preview-fonts.py
+          python3 scripts/prepare-title-font.py
+      - name: Validate generated font comparison
+        run: |
+          test -s dist/assets/title/senobi-title.woff2
+          test -s dist/title-font-review.html
+          cat dist/preview-fonts/status.json
+      - name: Chromium mobile smoke (selected font, home, clear)
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node scripts/browser-native-ui-smoke.mjs
+      - name: Deploy isolated static preview (no production routes or database)
+        run: |
+          cat > wrangler.preview.json <<'EOF'
+          {"name":"horse-pedigree-native-ui-preview","compatibility_date":"2026-11-01","workers_dev":true,"assets":{"directory":"./dist"}}
+          EOF
+          npx --yes wrangler@4.47.0 deploy --config wrangler.preview.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
