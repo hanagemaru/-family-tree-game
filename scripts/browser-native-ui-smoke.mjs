@@ -18,6 +18,7 @@ try{
   const font=await page.evaluate(async()=>{const faces=await document.fonts.load('700 50px "Senobi Title"','競走馬血統ならべ');await document.fonts.ready;return {loaded:faces.some(f=>f.status==='loaded'),family:getComputedStyle(document.querySelector('.home-wordmark')).fontFamily,ui:getComputedStyle(document.querySelector('[data-random-start]')).fontFamily};});
   assert.equal(font.loaded,true);assert.match(font.family,/Senobi Title/);assert.doesNotMatch(font.ui,/Senobi/);
   const measure=()=>page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height,r.bottom]};return {start:rect('[data-random-start]'),resume:rect('[data-resume-start]'),word:rect('.wordmark-main'),scroll:document.documentElement.scrollWidth,window:innerWidth,height:innerHeight}});
+  await page.locator('.home-launch').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
   const before=await measure();assert.ok(before.scroll<=width+1);assert.ok(before.start[4]<=before.height);assert.ok(before.resume[4]<=before.height);assert.ok(before.word[0]>=-1&&before.word[0]+before.word[2]<=width+1);
   assert.equal(await page.locator('[data-resume-start]').isDisabled(),true);
   for(const level of ['easy','hard','normal']){await page.locator('[data-random-level="'+level+'"]').click();const after=await measure();assert.deepEqual(after.start,before.start);assert.deepEqual(after.resume,before.resume);}

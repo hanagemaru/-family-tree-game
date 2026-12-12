@@ -11,7 +11,7 @@ concurrency:
 jobs:
   preview:
     if: github.ref_name == 'feature/native-ui-preview-20261211'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
