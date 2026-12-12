@@ -629,3 +629,19 @@ dialog#modal.result-sheet::backdrop{background:#071C1266}
 .result-sheet .sheet-links button{color:#DCE5DB;text-decoration:none}
 @media(prefers-reduced-motion:no-preference){dialog#modal.result-sheet[open]{animation:result-in .22s ease-out}@keyframes result-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){body.playing #game-screen #progress-fill,#world.following{transition:none}}
+
+/* Completion beat: the entire board remains visible; the former hand area becomes a status banner.
+ * No confetti, full-screen flash, audio, or changes to the card artwork. */
+body.playing #game-screen #clear-glow{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 2px #DCC58A88,inset 0 0 38px #DCC58A22}
+body.playing #game-screen .clear-banner{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:12px;background:#19372A;color:#E9E6D2;pointer-events:none;padding:6px 12px}
+.clear-banner strong{font:800 clamp(25px,8vw,36px)/1 var(--font-ui);letter-spacing:.09em;color:#DCC58A}
+.clear-banner span{font:700 13px/1.4 var(--font-ui);white-space:nowrap}
+body.playing #game-screen.clear-celebrating .complete-actions{visibility:hidden}
+body.playing #game-screen.clear-celebrating #progress-fill{background:#E6D4A0}
+@media(prefers-reduced-motion:no-preference){
+ body.playing #game-screen.clear-celebrating #clear-glow{animation:clear-board-glow 1.9s ease-out both}
+ body.playing #game-screen.clear-celebrating .clear-banner strong{animation:clear-word-in .38s cubic-bezier(.2,.75,.3,1) both}
+ @keyframes clear-board-glow{0%{opacity:0}20%{opacity:1;box-shadow:inset 0 0 0 3px #E3D19AB0,inset 0 0 54px #DCC58A44}100%{opacity:.28}}
+ @keyframes clear-word-in{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:scale(1)}}
+}
+@media(prefers-reduced-motion:reduce){body.playing #game-screen #clear-glow{box-shadow:inset 0 0 0 2px #DCC58A88}}

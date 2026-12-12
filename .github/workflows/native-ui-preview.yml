@@ -24,10 +24,17 @@ jobs:
         run: |
           python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1' 'Pillow==12.0.0'
           python3 scripts/prepare-preview-fonts.py
+          python3 scripts/prepare-title-font.py
       - name: Validate generated font comparison
         run: |
+          test -s dist/assets/title/senobi-title.woff2
           test -s dist/title-font-review.html
           cat dist/preview-fonts/status.json
+      - name: Chromium mobile smoke (selected font, home, clear)
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node scripts/browser-native-ui-smoke.mjs
       - name: Deploy isolated static preview (no production routes or database)
         run: |
           cat > wrangler.preview.json <<'EOF'

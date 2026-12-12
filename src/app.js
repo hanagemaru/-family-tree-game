@@ -83,7 +83,8 @@ function randomStageCard(){
 function renderHome(){
  $('stage-list').innerHTML=randomStageCard();
 }
-function openDialog(html,closeLabel='閉じる',kind='info'){clearReveal=null;dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
+function cancelClearReveal(){clearReveal=null;$('game-screen').classList.remove('clear-celebrating');$('clear-banner').hidden=true;$('clear-glow').hidden=true;}
+function openDialog(html,closeLabel='閉じる',kind='info'){cancelClearReveal();dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
 function closeDialog(){modal.close();lastTick=performance.now();}
 const sheetBtn=(action,label,kind='primary')=>`<button type="button" class="sheet-btn ${kind}" data-action="${action}">${label}</button>`;
 function confirmSheet(title,body,action,label,kind='primary'){openDialog(`<h2>${title}</h2>${body?`<p>${body}</p>`:''}<div class="sheet-actions">${sheetBtn('close','キャンセル','secondary')}${sheetBtn(action,label,kind)}</div>`,'','confirm');}
@@ -103,7 +104,7 @@ modal.addEventListener('click',event=>{
 });
 function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒。</li></ol>`);}
 $('help-button').addEventListener('click',help);
-$('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="menu-list"><button type="button" class="menu-row" data-action="help">遊び方</button><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>','閉じる','menu-sheet'));
+$('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="menu-list"><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>','閉じる','menu-sheet'));
 function showSources(){
  const list=state?[state.stage]:randomHorseByDifficulty[selectedDifficulty]?[randomHorseByDifficulty[selectedDifficulty].stage]:[];
  const stagesHtml=list.map(stage=>{
@@ -193,7 +194,7 @@ function startRandomHorse(fresh,difficulty=selectedDifficulty){
  }catch(error){console.error('Horse difficulty generation failed',error);randomHorseError='問題の生成に失敗しました。もう一度お試しください。';renderHome();}
 }
 function start(stage,fresh=false,view=false){
- clearReveal=null;persist();const loaded=!fresh&&savedGame(stage);state=loaded||newStageGame(stage);if(state.complete&&!fresh&&!view)state=newStageGame(stage);
+ cancelClearReveal();persist();const loaded=!fresh&&savedGame(stage);state=loaded||newStageGame(stage);if(state.complete&&!fresh&&!view)state=newStageGame(stage);
  records.playingStageId=stage.id;try{if(globalThis.history?.pushState&&(!history.state?.play||pendingBack))history.pushState({play:1},'');}catch{}
  if(isRandomHorseStage(stage))analytics.play(randomDescriptorForStage(stage)?.difficulty,{resumed:!!loaded&&loaded===state});else analytics.play(null);
  selected=null;targetAnchor=null;lineFocus=null;state.positions=layoutFamily(state,{minimizeCrossings:true});
@@ -212,7 +213,7 @@ function start(stage,fresh=false,view=false){
  if(view&&state.complete)results();
 }
 let pendingBack=false;
-function goHome(fromPop=false){clearReveal=null;delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
+function goHome(fromPop=false){cancelClearReveal();delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
 function confirmAnswer(){confirmSheet('答えを見ますか？','残りのカードが正しく並びます。この記録は、ランキングと自己ベストに残りません。','give-up','答えを見る','danger');}
 function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage);
  const row=(action,label,extra='')=>`<button type="button" class="menu-row ${extra}" data-action="${action}">${label}</button>`;
@@ -362,7 +363,9 @@ function completeGame(){
  const existing=records.best[key],previous=existing?.totalMs??existing?.elapsed;
  state.newPersonalBest=Number.isFinite(previous)&&score.totalMs<previous;
  if(!Number.isFinite(previous)||score.totalMs<previous)records.best[key]={...score,elapsed:state.elapsed,difficulty};
- analytics.complete('clear');persist();fit(true);clearReveal={state,at:performance.now()+2000};
+ analytics.complete('clear');persist();fit(true);
+ $('game-screen').classList.add('clear-celebrating');$('clear-banner').hidden=false;$('clear-glow').hidden=false;
+ clearReveal={state,at:performance.now()+2000};
 }
 // No voluntary hand exchange: playable cards are guaranteed by core.deal/ensurePlayable.
 function updateTransform(animate=false,refreshLines=true){board.classList.toggle('overview',camera.scale<.68);$('world').classList.toggle('following',animate);$('world').style.transform=`translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`;if(refreshLines)renderLines();}
@@ -490,7 +493,7 @@ async function confirmRankingDelete(){
  }catch(error){openDialog('<h2>削除できませんでした</h2><p>'+escape(friendlyError(error))+'</p>','閉じる');}
 }
 function results(){
- clearReveal=null;fit();
+ cancelClearReveal();fit();
  const ranked=rankedHorseStage(state.stage);
  if(state.gaveUp)return;
  if(!ranked){openDialog(`<h2 class="visually-hidden">血統図完成</h2><div class="result-hero"><span class="result-label">${escape(state.stage.title)}</span><b class="result-time">${formatTime(state.elapsed)}</b></div><div class="sheet-actions">${sheetBtn('close','盤面を見る','secondary')}${sheetBtn('random-retry-confirm','別の問題')}</div><div class="sheet-links"><button type="button" data-action="home">ホーム</button></div>`,'','result');return;}

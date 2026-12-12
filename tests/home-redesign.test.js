@@ -18,7 +18,7 @@ test('home is a minimal start menu without decorative horse cards or duplicated 
  assert.ok(app.$('home-screen').querySelector('.home-wordmark'));
  assert.equal(app.$('stage-list').querySelectorAll('[data-random-level]').length,3);
  assert.equal(app.$('home-menu-button').getAttribute('aria-haspopup'),'dialog');
- assert.equal(app.$('help-button').hidden,true,'help is available in menu, not duplicated in header');
+ assert.equal(app.$('help-button').hidden,true,'help is available directly on home, not duplicated in header');
  assert.equal(app.$('home-screen').querySelector('.help-nav'),null);
  assert.equal(app.$('home-screen').querySelectorAll('.home-preview-card').length,0);
  const markup=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -70,9 +70,9 @@ test('home menu keeps site return link and attribution, help remains available',
  const app=await loadApp();t.after(()=>app.restore());
  app.$('home-menu-button').click();
  assert.equal(app.$('modal').open,true);
- const menuHelp=app.$('modal-content').querySelector('[data-action="help"]');
- assert.ok(menuHelp,'help entry must remain discoverable from the one-button menu');
- menuHelp.click();
+ assert.equal(app.$('modal-content').querySelector('[data-action="help"]'),null,'home menu has no duplicate help');
+ app.$('modal-close').click();
+ app.$('stage-list').querySelector('[data-home-help]').click();
  assert.match(app.$('modal-content').textContent,/遊び方/);
  app.$('modal-close').click();
  app.$('home-menu-button').click();
@@ -85,3 +85,5 @@ test('home menu keeps site return link and attribution, help remains available',
 });
 
 test('start and resume are always present, no prior result or difficulty heading',async t=>{const app=await loadApp();t.after(()=>app.restore());for(const level of ['easy','normal','hard']){app.$('stage-list').querySelector('[data-random-level="'+level+'"]').click();assert.equal(app.$('stage-list').querySelector('[data-random-start]').disabled,false);assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,true);assert.equal(app.$('stage-list').querySelector('[data-last-result]'),null);assert.equal(app.$('stage-list').querySelector('.home-picker-label'),null);}});
+
+test('in-game menu retains contextual help while home has a direct help action',async t=>{const app=await loadApp();t.after(()=>app.restore());app.$('stage-list').querySelector('[data-random-start]').click();app.$('menu-button').click();assert.ok(app.$('modal-content').querySelector('[data-action="help"]'));});
