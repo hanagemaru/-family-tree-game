@@ -31,7 +31,7 @@ try{
   if(!store().sessions[d.stageId].complete)throw Error('not complete');
  });
  await page.locator('#modal.result-sheet[open]').waitFor({timeout:10000});
- const button=page.locator('[data-action="post-on-x"]');await button.waitFor({state:'visible'});
+ const button=page.locator('[data-action="share-x"]');await button.waitFor({state:'visible'});
  await page.screenshot({path:'horse-ogp-result.png'});
  await button.click();const intent=new URL(await page.evaluate(()=>window.__intent));
  assert.equal(intent.hostname,'twitter.com');assert.ok(intent.searchParams.get('text').includes('競走馬血統ならべ｜中級'));
