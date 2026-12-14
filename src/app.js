@@ -1,3 +1,4 @@
+import {encodeCard,decodeCard,shareText,shareUrl,xIntent,shareEnabled} from './dynamic-ogp.js';
 import {stages,stageById} from './data.js';
 import {relationLabels,newGame,place,pack,restore,formatTime,fitCamera,revealCamera} from './core.js';
 import {horseSex,horseSexLabel,horseSexTone} from './horse-sex.js';
@@ -510,7 +511,7 @@ function results(){
    <span>誤回答（${score.errors}回）</span><span>+${score.mistakeMs/1000}秒</span>
   </div></details>
   <div class="sheet-actions result-actions">${primary}${sheetBtn('close','完成図を見る','secondary')}</div>
-  <div class="sheet-links">${links}</div>`,'','result');
+  <div class="sheet-links">${links}</div>${share}`,'','result');
 }
 // Pointer events unify mouse, pen and touch. No HTML Drag and Drop dependency on iOS.
 $('hand').addEventListener('pointerdown',e=>{
