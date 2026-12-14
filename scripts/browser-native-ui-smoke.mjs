@@ -58,13 +58,17 @@ try{
   await bpage.locator('[data-random-start]').click();const giveup=bpage.locator('#give-up-button');assert.ok(await giveup.isVisible());
   const layout=await bpage.evaluate(()=>{
    const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
-   const measure=()=>({score:rect('.score-main'),progress:rect('.progress-summary'),give:rect('#give-up-button'),menu:rect('#menu-button'),board:rect('#board'),width:innerWidth});
+   const measure=()=>({score:rect('#score-timer'),progress:rect('.hud-progress-value'),label1:rect('.score-main small'),label2:rect('.hud-progress-label'),penalty:rect('.hud-penalty'),give:rect('#give-up-button'),menu:rect('#menu-button'),board:rect('#board'),width:innerWidth});
    const before=measure(),time=document.querySelector('#score-timer'),pen=document.querySelector('#penalty-count'),old=time.textContent,oldP=pen.textContent,hidden=pen.parentElement.hidden;
    time.textContent='99:59';pen.textContent='+999秒';pen.parentElement.hidden=false;
    const stress=measure();time.textContent=old;pen.textContent=oldP;pen.parentElement.hidden=hidden;
    return {before,stress};
   });
+  assert.equal(layout.before.board.top,layout.stress.board.top,'penalty does not move the board');
+  assert.deepEqual(layout.before.give,layout.stress.give,'penalty does not move controls');
   for(const q of Object.values(layout)){
+   assert.equal(q.label1.top,q.label2.top,'metric labels align');assert.equal(q.score.top,q.progress.top,'metric values align');assert.equal(q.give.top,q.menu.top,'buttons align');
+   if(q.penalty.width)assert.ok(q.penalty.right<=q.give.left&&q.penalty.top>=q.score.bottom-1);
    assert.ok(q.give.width>=44&&q.give.height>=44);assert.ok(q.score.right<=q.progress.left+1);assert.ok(q.progress.right<=q.give.left+1);assert.ok(q.give.right<=q.menu.left+1);assert.ok(q.menu.right<=q.width);assert.ok(q.give.bottom<=q.board.top+1);
   }
   await bpage.locator('#menu-button').click();
