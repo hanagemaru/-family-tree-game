@@ -25,7 +25,7 @@ try{
   await page.locator('#home-menu-button').click();assert.equal(await page.locator('#modal [data-action="help"]').count(),0);await page.locator('#modal-close').click();
   await page.locator('[data-home-help]').click();assert.match(await page.locator('#modal-content').textContent(),/遊び方/);await page.locator('#modal-close').click();
   if(width===390){
-   await page.locator('[data-random-start]').click();
+   await page.locator('[data-random-start]').click();assert.equal(await page.locator('#give-up-button').isHidden(),true);
    await page.waitForFunction(()=>document.body.classList.contains('playing'));
    await page.locator('#menu-button').click();
    const menu=await page.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action));
@@ -71,7 +71,9 @@ try{
   assert.deepEqual(await bpage.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action)),['random-retry-confirm','home','help','sources']);
   await bpage.locator('#modal-close').click();await giveup.click();assert.match(await bpage.locator('#modal-content').textContent(),/ギブアップしますか/);
   await bpage.locator('#modal-content [data-action="close"]').click();assert.ok(await giveup.isVisible());
-  await bpage.locator('#board-expand').click();assert.ok(await giveup.isVisible());await bpage.locator('#board-expand').click();
+  // The legacy expansion button is intentionally hidden in the current UI.
+  for(const id of ['zoom-in','fit-button']){const control=bpage.locator('#'+id);if(await control.isVisible()){await control.click();assert.ok(await giveup.isVisible());}}
+  const expand=bpage.locator('#board-expand');if(await expand.isVisible()){await expand.click();assert.ok(await giveup.isVisible());await expand.click();}
   await giveup.click();await bpage.locator('#modal-content [data-action="give-up"]').click();
   assert.equal(await giveup.isHidden(),true);assert.equal(await bpage.locator('#nodes [data-node]').count(),12);assert.equal(await bpage.locator('#clear-banner').isHidden(),true);
   const saved=await bpage.evaluate(()=>{const s=JSON.parse(localStorage.getItem('family-tree-game:preview-giveup-direct:v1'));return {gaveUp:s.sessions[s.randomHorseByDifficulty.normal.stageId].gaveUp,best:Object.keys(s.best),old:localStorage.getItem('family-tree-game:v1')};});
