@@ -237,6 +237,9 @@ function handleAction(action){
  if(action==='random-retry'){closeDialog();startRandomHorse(true,randomDescriptorForStage(state.stage)?.difficulty||selectedDifficulty);}
  if(action==='give-up-confirm')confirmAnswer();
  if(action==='give-up')showAnswer();
+ if(action==='share-x'&&state?.complete&&!state.gaveUp&&isCurrentRankedStage(state.stage)&&shareEnabled(globalThis.location)){
+  const token=encodeCard(randomDescriptorForStage(state.stage)?.difficulty,horseScore(state));if(token)globalThis.open(xIntent(shareText(decodeCard(token)),shareUrl(globalThis.location,token)),'_blank','noopener,noreferrer');return;
+ }
  if(action==='result')results();
  if(action==='help')help();
  if(action==='sources')showSources();
@@ -502,6 +505,7 @@ function results(){
  const wasBest=state.newPersonalBest===true;
  const canRank=onlineRankingEnabled&&isCurrentRankedStage(state.stage),submitted=!!records.submitted?.[state.stage.id];
  const primary=sheetBtn('random-retry-confirm','もう1問');
+ const share=shareEnabled(globalThis.location)&&isCurrentRankedStage(state.stage)&&encodeCard(difficulty,score)?`<div class="sheet-actions result-share">${sheetBtn('share-x','Xでポスト','secondary')}</div>`:'';
  const links=[canRank&&!submitted?'<button type="button" data-action="ranking-submit">ランキング登録</button>':canRank?'<button type="button" data-action="ranking-view">ランキング</button>':'','<button type="button" data-action="home">ホーム</button>'].join('');
  openDialog(`<h2 class="visually-hidden">血統図完成</h2>
   <div class="result-hero"><span class="result-clear">CLEAR</span><span class="result-label">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · クリアタイム</span><b class="result-time">${formatTime(score.totalMs)}</b><div class="result-best-flag">${wasBest?'<span class="result-badge">NEW BEST</span>':''}</div><div class="result-best-row"><span>自己ベスト</span><b>${best?formatTime(best.totalMs??best.elapsed):'--:--'}</b></div><div class="result-counts"><span>ヒント ${score.hints}回</span><span>ミス ${score.errors}回</span></div>${submitted?'<span class="result-sub">ランキング登録ずみ</span>':''}</div>
