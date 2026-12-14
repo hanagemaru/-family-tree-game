@@ -18,7 +18,7 @@ function chunk(type,data){
 }
 export async function renderPng(raw, PALETTE){
   const compressed= new Uint8Array(await new Response(
-    new Response(raw).body!.pipeThrough(new CompressionStream('deflate'))
+    new Response(raw).body.pipeThrough(new CompressionStream('deflate'))
   ).arrayBuffer());
   const ihdr=new Uint8Array(13);
   const view=new DataView(ihdr.buffer);
