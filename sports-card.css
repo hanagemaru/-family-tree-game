@@ -687,3 +687,5 @@ body.playing #game-screen.clear-celebrating #progress-fill{background:#F3C960;bo
 .menu-sheet .game-menu-foot>button{min-height:44px;padding:8px;text-align:center;border-radius:7px}
 .menu-sheet .game-menu-foot>button:active{background:#E3ECDF}
 dialog#modal.menu-sheet:has(.game-menu) #modal-close{border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;min-height:48px}
+/* The result's primary replay action remains first. Sharing is secondary. */
+.result-sheet .result-x-action{display:block;width:100%;min-height:44px;margin-top:10px;border-color:#91aa93;background:transparent;color:#f6f7f1}
