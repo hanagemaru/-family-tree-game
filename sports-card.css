@@ -772,3 +772,22 @@ body.playing #game-screen.direct-give-up-mode .stats #menu-button{
  body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value #total-count{font-size:12px}
  body.playing #game-screen.direct-give-up-mode .stats .direct-give-up{font-size:11px}
 }
+
+/* One pill-shaped segment for each horse. Preserve the four-pixel progress
+   height; the small gaps are the only added visual separation. */
+body.playing #game-screen #game-progress{
+ flex:0 0 4px;height:4px;margin:0;padding:0 2px;border-radius:0;
+ background:#19372A;overflow:hidden;
+}
+body.playing #game-screen .progress-segments{display:flex;gap:3px;height:100%;width:100%}
+body.playing #game-screen .progress-segment{
+ flex:1 1 0;min-width:0;height:100%;border-radius:999px;
+ background:#405849;transition:background-color .2s ease;
+}
+body.playing #game-screen .progress-segment.filled{background:#DCC58A}
+body.playing #game-screen.clear-celebrating .progress-segment.filled{background:#F3C960}
+body.playing #game-screen .stats #menu-button{
+ display:grid;place-items:center;padding:0;line-height:1
+}
+.menu-glyph{display:block;flex:none;width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){body.playing #game-screen .progress-segment{transition:none}}

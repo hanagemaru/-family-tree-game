@@ -198,3 +198,21 @@ test('A default and non-preview host ignore direct query outside preview',async 
  app.$('menu-button').click();assert.ok(app.$('modal-content').querySelector('[data-action="give-up-confirm"]'));
  assert.ok(app.storageKeys().includes('family-tree-game:v1'));
 });
+
+test('segmented progress follows the real number of placed horses and resets on new play',async t=>{
+ const app=await setup(t),bar=app.$('game-progress'),track=app.$('progress-segments');
+ const check=(placed,total=12)=>{
+  assert.equal(track.children.length,total);
+  assert.equal(track.querySelectorAll('.filled').length,placed);
+  assert.equal(bar.getAttribute('aria-valuenow'),String(placed));
+  assert.equal(bar.getAttribute('aria-valuemax'),String(total));
+  assert.ok([...track.children].every((el,i)=>el.classList.contains('filled')===(i<placed)));
+ };
+ check(1);tryMove(app,move(app));check(2);
+ const m=move(app);select(app,m.cardId);app.$('hint-button').click();check(2);
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();
+ app.$('stage-list').querySelector('[data-resume-start]').click();check(2);
+ let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));check(12);
+ app.advance(2000);app.$('modal-content').querySelector('[data-action="close"]').click();
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();check(1);
+});

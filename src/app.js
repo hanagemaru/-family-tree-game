@@ -257,7 +257,13 @@ function render(){renderBoard();renderHand();renderStats();renderHint();}
 function renderStats(){
  $('give-up-button').hidden=!directGiveUp||state.complete;
  $('placed-count').textContent=state.placed.length;$('total-count').textContent=` / ${state.stage.people.length}`;
- $('progress-fill').style.width=`${100*state.placed.length/state.stage.people.length}%`;$('game-progress').setAttribute('aria-valuenow',String(state.placed.length));$('game-progress').setAttribute('aria-valuemax',String(state.stage.people.length));
+ const placed=state.placed.length,total=state.stage.people.length,segments=$('progress-segments');
+ if(segments.dataset.total!==String(total)){
+  segments.innerHTML=Array.from({length:total},()=>'<span class="progress-segment"></span>').join('');
+  segments.setAttribute('data-total',String(total));
+ }
+ for(const [i,segment] of [...segments.children].entries())segment.classList.toggle('filled',i<placed);
+ $('game-progress').setAttribute('aria-valuenow',String(placed));$('game-progress').setAttribute('aria-valuemax',String(total));
  const score=horseScore(state);
  $('timer').textContent=formatTime(state.elapsed);
  $('score-timer').textContent=formatTime(score.totalMs);
