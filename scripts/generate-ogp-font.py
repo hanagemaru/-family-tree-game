@@ -27,11 +27,13 @@ atlas={}
 def render(key,text,data,size,monospace=False):
     font=ImageFont.truetype(io.BytesIO(data),size)
     left,top,right,bottom=font.getbbox(text)
-    w=max(1,round(font.getlength(text)),right)
-    h=max(1,bottom-top)
+    w=max(1,round(font.getlength(text)),right)-min(0,left)
     if monospace:
-        widths=[round(font.getlength(c)) for c in '0123456789']
+        boxes=[font.getbbox(c) for c in '0123456789:']
+        top=min(b[1] for b in boxes);bottom=max(b[3] for b in boxes)
+        widths=[max(round(font.getlength(c)),font.getbbox(c)[2]) for c in '0123456789']
         w=max(w,max(widths)) if text!=':' else w
+    h=max(1,bottom-top)
     mask=Image.new('L',(w,h))
     ImageDraw.Draw(mask).text(((w-round(font.getlength(text)))//2 if monospace else -left,-top),text,font=font,fill=255)
     rects=[];active={}
