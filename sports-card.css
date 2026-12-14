@@ -674,3 +674,16 @@ body.playing #game-screen.clear-celebrating #progress-fill{background:#F3C960;bo
  .clear-stamp strong{font-size:28px}
  .clear-stamp span{font-size:11px}
 }
+
+/* Gameplay menu: answer is a distinct, confirmed action; support stays secondary. */
+.menu-sheet .game-menu{padding-top:10px}
+.menu-sheet .game-menu .menu-list{gap:0}
+.menu-sheet .game-menu .menu-row{min-height:54px;padding:10px 4px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}
+.menu-sheet .game-menu .menu-row small{font:500 12px/1.45 var(--font-ui);color:#52695A}
+.menu-sheet .game-menu .menu-answer{min-height:70px;margin:0 0 6px;padding:12px 14px;border:1px solid #D9B6AC;border-radius:10px;background:#F7E9E3;color:#9A3427;font-size:18px}
+.menu-sheet .game-menu .menu-answer small{color:#85483E}
+.menu-sheet .game-menu .menu-answer:active{background:#F0D9D0}
+.menu-sheet .game-menu-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 0 4px}
+.menu-sheet .game-menu-foot>button{min-height:44px;padding:8px;text-align:center;border-radius:7px}
+.menu-sheet .game-menu-foot>button:active{background:#E3ECDF}
+dialog#modal.menu-sheet:has(.game-menu) #modal-close{border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;min-height:48px}

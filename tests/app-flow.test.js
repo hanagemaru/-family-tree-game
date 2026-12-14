@@ -138,3 +138,27 @@ for(const [label,previous,expected] of [['first',undefined,false],['improved',50
 }
 
 test('leaving the completed board during the celebration never opens a stale result',async t=>{const app=await setup(t);let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));assert.equal(app.$('clear-banner').hidden,false);app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();app.advance(2500);assert.equal(app.$('home-screen').hidden,false);assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('modal').open,false);});
+
+test('active game menu prioritizes answer and contains only play and contextual support actions',async t=>{
+ const app=await setup(t);const original=structuredClone(session(app));
+ app.$('menu-button').click();
+ const actions=[...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action);
+ assert.deepEqual(actions,['give-up-confirm','random-retry-confirm','home','help','sources']);
+ assert.match(app.$('modal-content').querySelector('.menu-answer').textContent,/ランキング・自己ベスト対象外/);
+ assert.match(app.$('modal-content').querySelector('[data-action="home"]').textContent,/進行状況を保存/);
+ assert.equal(app.$('modal-close').textContent,'ゲームに戻る');
+ app.$('modal-content').querySelector('[data-action="give-up-confirm"]').click();
+ assert.match(app.$('modal-content').textContent,/ランキングと自己ベスト/);
+ app.$('modal-content').querySelector('[data-action="close"]').click();
+ assert.deepEqual(session(app),original);
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();
+ assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,false);
+ app.$('stage-list').querySelector('[data-resume-start]').click();
+ assert.deepEqual(session(app),original);
+});
+test('completed game menu offers results but no answer or same-puzzle restart',async t=>{
+ const app=await setup(t);let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ app.advance(2000);app.$('modal-content').querySelector('[data-action="close"]').click();
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['result','random-retry-confirm','home','help','sources']);
+ assert.match(app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').textContent,/もう1問/);
+});

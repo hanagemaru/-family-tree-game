@@ -215,10 +215,11 @@ function start(stage,fresh=false,view=false){
 let pendingBack=false;
 function goHome(fromPop=false){cancelClearReveal();delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
 function confirmAnswer(){confirmSheet('答えを見ますか？','残りのカードが正しく並びます。この記録は、ランキングと自己ベストに残りません。','give-up','答えを見る','danger');}
-function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage);
- const row=(action,label,extra='')=>`<button type="button" class="menu-row ${extra}" data-action="${action}">${label}</button>`;
- openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="menu-list">${state.complete&&!state.gaveUp?row('result','結果'):''}${row('restart-confirm',random?'同じ問題を最初から':'最初からやり直す')}${random?row('random-retry-confirm','別の問題'):''}${!state.complete?row('give-up-confirm','答えを見る','menu-danger'):''}${row('home','ホームへ')}</div><div class="menu-foot"><button type="button" data-action="help">遊び方</button><button type="button" data-action="sources">題材・出典</button><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>`,'閉じる','menu-sheet');}
- const row=(action,label,extra='')=>`<button type="button" class="menu-row ${extra}" data-action="${action}">${label}</button>`;
+function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage),finished=state.complete;
+ const row=(action,label,note='')=>`<button type="button" class="menu-row" data-action="${action}"><span>${label}</span>${note?`<small>${note}</small>`:''}</button>`;
+ const answer=finished?'':`<button type="button" class="menu-row menu-danger menu-answer" data-action="give-up-confirm"><span>答えを見る</span><small>ランキング・自己ベスト対象外</small></button>`;
+ openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="game-menu"><div class="menu-list">${answer}${finished&&!state.gaveUp?row('result','結果を見る'):''}${random?row('random-retry-confirm',finished?'もう1問':'別の問題'):''}${row('home',finished?'ホームへ':'中断してホームへ',finished?'':'進行状況を保存')}</div><div class="menu-foot game-menu-foot"><button type="button" data-action="help">遊び方</button><button type="button" data-action="sources">題材・出典</button></div></div>`,'ゲームに戻る','menu-sheet');
+}
 $('menu-button').addEventListener('click',menu);$('home-button').addEventListener('click',()=>state?menu():goHome());
 function handleAction(action){
  if(action==='close'){closeDialog();return;}
@@ -231,9 +232,7 @@ function handleAction(action){
  if(action==='ranking-rename-confirm')void confirmRankingRename();
  if(action==='ranking-delete-prompt')confirmSheet('登録を削除しますか？','表示名と記録を、ランキングから削除します。取り消せません。','ranking-delete-confirm','削除する','danger');
  if(action==='ranking-delete-confirm')void confirmRankingDelete();
- if(action==='restart-confirm')confirmSheet('最初からやり直しますか？','今の配置と記録はリセットされます。','restart','やり直す','danger');
  if(action==='random-retry-confirm'){if(state?.complete)handleAction('random-retry');else confirmSheet('別の問題にしますか？','今の問題の続きは終了します。','random-retry','別の問題');}
- if(action==='restart'){const stage=state.stage;closeDialog();start(stage,true);}
  if(action==='random-retry'){closeDialog();startRandomHorse(true,randomDescriptorForStage(state.stage)?.difficulty||selectedDifficulty);}
  if(action==='give-up-confirm')confirmAnswer();
  if(action==='give-up')showAnswer();

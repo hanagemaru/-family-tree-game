@@ -27,6 +27,14 @@ try{
   if(width===390){
    await page.locator('[data-random-start]').click();
    await page.waitForFunction(()=>document.body.classList.contains('playing'));
+   await page.locator('#menu-button').click();
+   const menu=await page.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action));
+   assert.deepEqual(menu,['give-up-confirm','random-retry-confirm','home','help','sources']);
+   const answer=page.locator('.menu-answer');assert.ok(await answer.isVisible());assert.match(await answer.textContent(),/ランキング・自己ベスト対象外/);
+   assert.ok((await answer.boundingBox()).height>=70);
+   await answer.click();assert.match(await page.locator('#modal-content').textContent(),/ランキングと自己ベスト/);
+   await page.locator('#modal-content [data-action="close"]').click();
+   await page.locator('#menu-button').click();assert.equal(await page.locator('#modal-close').textContent(),'ゲームに戻る');await page.locator('#modal-close').click();
    const solved=await page.evaluate(async()=>{
     const {restoreRandomHorseSession}=await import('./src/random-horse-session.js');
     const {findPlayablePlacement}=await import('./src/game-assistance.js');
