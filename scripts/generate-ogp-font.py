@@ -53,13 +53,13 @@ def render(key,text,data,size,monospace=False):
         active=now
     assert rects,key
     atlas[key]={'w':w,'h':h,'rects':rects}
-for key,text,size in [('titleTop','競走馬',34),('titleMain','血統ならべ',53)]:
+for key,text,size in [('titleTop','競走馬',34),('titleMain','血統ならべ',46)]:
     render(key,text,title,size)
 for key,text,size in [('easy','初級',25),('normal','中級',25),('hard','上級',25),('clear','クリアタイム',19),('hint','ヒント',17),('miss','ミス',17),('auto','自動配置',17),('brand','hanage.app',17)]:
     render(key,text,ui,size)
 for key,size in [('large:',70),('medium:',45),('count:',32)]:
     for char in '0123456789:':render(key+char,char,num,size,True)
-assert atlas['titleMain']['w']<=260
+assert atlas['titleMain']['w']<=260, atlas['titleMain']['w']
 assert max(atlas['medium:'+c]['w'] for c in '0123456789')*6+atlas['medium::']['w']<=248
 assert max(atlas['large:'+c]['w'] for c in '0123456789')*4+atlas['large::']['w']<=248
 source='// Generated from game title Senobi, Noto Sans JP and Jost. See scripts/generate-ogp-font.py.\nexport const ATLAS='+json.dumps(atlas,separators=(',',':'),ensure_ascii=False)+';\n'
