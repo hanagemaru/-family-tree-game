@@ -29,6 +29,7 @@ jobs:
         run: |
           test -s dist/assets/title/senobi-title.woff2
           test -s dist/title-font-review.html
+          cp docs/samples/menu-variant-review.html dist/menu-variant-review.html
           cat dist/preview-fonts/status.json
       - name: Chromium mobile smoke (selected font, home, clear)
         run: |

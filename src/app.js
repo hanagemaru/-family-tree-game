@@ -15,7 +15,11 @@ import {pinchCamera} from './pinch-camera.js';
 import {createTracker} from './gameplay-analytics.js';
 import {playerIdentity,rankingName,saveRankingName,createRankedRun,loadRankings,submitRankedScore,updateRankingName,deleteRankingAccount} from './ranking-client.js';
 const analytics=createTracker();analytics.visit();
-const $=id=>document.getElementById(id),storageKey='family-tree-game:v1';
+const $=id=>document.getElementById(id);
+const previewHost=['horse-pedigree-native-ui-preview.jibunnha.workers.dev','localhost','127.0.0.1'].includes(globalThis.location?.hostname);
+const directGiveUp=previewHost&&new URLSearchParams(globalThis.location?.search||'').get('giveup')==='direct';
+const storageKey=directGiveUp?'family-tree-game:preview-giveup-direct:v1':'family-tree-game:v1';
+if(directGiveUp)$('game-screen').classList.add('direct-give-up-mode');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let records={sessions:{},best:{}};
 try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed&&typeof parsed==='object')records={sessions:parsed.sessions||{},best:parsed.best||{},randomHorse:parsed.randomHorse||null,randomHorseByDifficulty:parsed.randomHorseByDifficulty||{},randomDifficulty:parsed.randomDifficulty||'normal',randomHorseLegacyEasy:parsed.randomHorseLegacyEasy||null,randomHorseLegacyByDifficulty:parsed.randomHorseLegacyByDifficulty||{},randomHorseLegacyV5ByDifficulty:parsed.randomHorseLegacyV5ByDifficulty||{},rankedRunTickets:parsed.rankedRunTickets||{},submitted:parsed.submitted||{}};}catch{}
@@ -213,11 +217,17 @@ function start(stage,fresh=false,view=false){
  if(view&&state.complete)results();
 }
 let pendingBack=false;
-function goHome(fromPop=false){cancelClearReveal();delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
-function confirmAnswer(){confirmSheet('答えを見ますか？','残りのカードが正しく並びます。この記録は、ランキングと自己ベストに残りません。','give-up','答えを見る','danger');}
+function goHome(fromPop=false){cancelClearReveal();$('give-up-button').hidden=true;delete records.playingStageId;if(!fromPop)try{if(globalThis.history?.state?.play){pendingBack=true;history.back();}}catch{}persist();cancelDrag();finishPinch();pointers.clear();pan=null;state=null;selected=null;clearTargets();$('game-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('playing');renderHome();closeDialog();}
+function confirmAnswer(){
+ if(!state||state.complete)return;
+ confirmSheet(directGiveUp?'ギブアップしますか？':'答えを見ますか？',
+ directGiveUp?'残りのカードが正しく並び、答えを表示します。この記録は、ランキングと自己ベストに残りません。':'残りのカードが正しく並びます。この記録は、ランキングと自己ベストに残りません。',
+ 'give-up',directGiveUp?'ギブアップ':'答えを見る','danger');
+}
+$('give-up-button').addEventListener('click',()=>{if(directGiveUp&&state&&!state.complete&&!modal.open&&!drag?.active)confirmAnswer();});
 function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage),finished=state.complete;
  const row=(action,label,note='')=>`<button type="button" class="menu-row" data-action="${action}"><span>${label}</span>${note?`<small>${note}</small>`:''}</button>`;
- const answer=finished?'':`<button type="button" class="menu-row menu-danger menu-answer" data-action="give-up-confirm"><span>答えを見る</span><small>ランキング・自己ベスト対象外</small></button>`;
+ const answer=finished||directGiveUp?'':`<button type="button" class="menu-row menu-danger menu-answer" data-action="give-up-confirm"><span>答えを見る</span><small>ランキング・自己ベスト対象外</small></button>`;
  openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="game-menu"><div class="menu-list">${answer}${finished&&!state.gaveUp?row('result','結果を見る'):''}${random?row('random-retry-confirm',finished?'もう1問':'別の問題'):''}${row('home',finished?'ホームへ':'中断してホームへ',finished?'':'進行状況を保存')}</div><div class="menu-foot game-menu-foot"><button type="button" data-action="help">遊び方</button><button type="button" data-action="sources">題材・出典</button></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>`,'ゲームに戻る','menu-sheet');
 }
 $('menu-button').addEventListener('click',menu);$('home-button').addEventListener('click',()=>state?menu():goHome());
@@ -245,6 +255,7 @@ modal.addEventListener('click',e=>{const tab=e.target.closest('[data-rank-tab]')
 $('hand').addEventListener('click',e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action)handleAction(action);});
 function render(){renderBoard();renderHand();renderStats();renderHint();}
 function renderStats(){
+ $('give-up-button').hidden=!directGiveUp||state.complete;
  $('placed-count').textContent=state.placed.length;$('total-count').textContent=` / ${state.stage.people.length}`;
  $('progress-fill').style.width=`${100*state.placed.length/state.stage.people.length}%`;$('game-progress').setAttribute('aria-valuenow',String(state.placed.length));$('game-progress').setAttribute('aria-valuemax',String(state.stage.people.length));
  const score=horseScore(state);
@@ -420,6 +431,7 @@ function attempt(relation){
  selected=null;closeDialog();clearTargets();renderBoard(id);renderHand();animateDraw(beforeHand);renderStats();renderHint();if(state.complete)completeGame();else{fit(true);persist();}
 }
 function showAnswer(){
+ if(!state||state.complete)return;
  const answer=completedAnswer(state);
  if(!answer){say('答えを表示できませんでした。進行は変更されていません。',true);closeDialog();return;}
  try{answer.positions=layoutFamily(answer,{minimizeCrossings:true});}catch{say('完成図を作成できませんでした。進行は変更されていません。',true);closeDialog();return;}

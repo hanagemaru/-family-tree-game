@@ -162,3 +162,39 @@ test('completed game menu offers results but no answer or same-puzzle restart',a
  app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['result','random-retry-confirm','home','help','sources']);
  assert.match(app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').textContent,/もう1問/);
 });
+
+test('A menu and B direct give-up are exclusive; B confirm/cancel, no score and no clear animation',async t=>{
+ const app=await loadApp(undefined,{giveup:'direct'});t.after(()=>app.restore());
+ const button=app.$('give-up-button');assert.equal(button.hidden,true);
+ app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(button.hidden,false);
+ assert.ok(app.storageKeys().includes('family-tree-game:preview-giveup-direct:v1'));assert.equal(app.storageKeys().includes('family-tree-game:v1'),false);
+ tryMove(app,move(app));const before=structuredClone(session(app));
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['random-retry-confirm','home','help','sources']);
+ app.$('modal-close').click();
+ button.click();assert.match(app.$('modal-content').textContent,/ギブアップしますか/);assert.match(app.$('modal-content').textContent,/答えを表示/);
+ assert.equal(app.$('modal-content').querySelector('[data-action="give-up"]').textContent,'ギブアップ');
+ app.advance(1000);app.$('modal-content').querySelector('[data-action="close"]').click();assert.deepEqual(session(app),before);
+ button.click();app.$('modal-content').querySelector('[data-action="give-up"]').click();
+ assert.equal(session(app).gaveUp,true);assert.equal(session(app).placed.length,12);assert.equal(button.hidden,true);
+ assert.equal(app.storage().best['v6:normal'],undefined);assert.equal(app.$('clear-banner').hidden,true);
+ app.advance(2500);assert.equal(app.$('modal').open,false);
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['random-retry-confirm','home','help','sources']);
+ app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();
+ assert.equal(button.hidden,false);assert.equal(session(app).complete,false);
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();assert.equal(button.hidden,true);
+ app.$('stage-list').querySelector('[data-resume-start]').click();assert.equal(button.hidden,false);
+});
+test('B normal clear hides surrender and retains score and normal clear transition',async t=>{
+ const app=await loadApp(undefined,{giveup:'direct'});t.after(()=>app.restore());
+ app.$('stage-list').querySelector('[data-random-start]').click();let turns=0;
+ while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ assert.ok(!session(app).gaveUp);assert.equal(app.$('give-up-button').hidden,true);
+ assert.equal(app.$('clear-banner').hidden,false);app.advance(2000);
+ assert.ok(app.$('modal-content').querySelector('.result-time'));assert.ok(app.storage().best['v6:normal']);
+});
+test('A default and non-preview host ignore direct query outside preview',async t=>{
+ const app=await loadApp(undefined,{giveup:'direct',hostname:'hanage.app'});t.after(()=>app.restore());
+ app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(app.$('give-up-button').hidden,true);
+ app.$('menu-button').click();assert.ok(app.$('modal-content').querySelector('[data-action="give-up-confirm"]'));
+ assert.ok(app.storageKeys().includes('family-tree-game:v1'));
+});

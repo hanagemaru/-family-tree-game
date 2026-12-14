@@ -687,3 +687,25 @@ body.playing #game-screen.clear-celebrating #progress-fill{background:#F3C960;bo
 .menu-sheet .game-menu-foot>button{min-height:44px;padding:8px;text-align:center;border-radius:7px}
 .menu-sheet .game-menu-foot>button:active{background:#E3ECDF}
 dialog#modal.menu-sheet:has(.game-menu) #modal-close{border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;min-height:48px}
+
+/* Preview B: permanent secondary surrender control, separate from the menu.
+   It consumes no extra board/hand height; 44px target even at 320px. */
+body.playing #game-screen.direct-give-up-mode .stats{gap:8px}
+body.playing #game-screen .stats .direct-give-up{
+ order:98;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+ min-height:44px;min-width:78px;padding:0 7px;border:1px solid #C89480;
+ border-radius:9px;background:#342F27;color:#FFD8C5;box-shadow:none;
+ font:700 12px/1.25 var(--font-ui);white-space:nowrap;touch-action:manipulation
+}
+body.playing #game-screen .stats .direct-give-up:active{background:#574136}
+body.playing #game-screen.direct-give-up-mode .stats #menu-button{margin-left:0}
+body.playing #game-screen.direct-give-up-mode .stats .score-main{min-width:0}
+body.playing #game-screen.direct-give-up-mode .stats .progress-summary{flex:0 0 auto}
+@media(max-width:360px){
+ body.playing #game-screen.direct-give-up-mode .stats{padding-inline:9px;gap:5px}
+ body.playing #game-screen.direct-give-up-mode .stats #score-timer{font-size:25px}
+ body.playing #game-screen.direct-give-up-mode .stats #placed-count{font-size:20px}
+ body.playing #game-screen.direct-give-up-mode .stats .progress-summary{font-size:11px}
+ body.playing #game-screen.direct-give-up-mode .stats .progress-summary small{font-size:9px}
+ body.playing #game-screen .stats .direct-give-up{min-width:72px;padding-inline:5px;font-size:11px}
+}

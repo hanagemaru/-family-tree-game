@@ -50,5 +50,32 @@ try{
    assert.equal(await page.locator('[data-resume-start]').isDisabled(),true);
   }
   assert.deepEqual(errors,[]);console.log('NATIVE_UI_BROWSER_PASS',width,JSON.stringify(font));await page.close();
+  const bpage=await browser.newPage({viewport:{width,height:width===320?667:844},isMobile:true,hasTouch:true});
+  const berr=[];bpage.on('pageerror',e=>berr.push(String(e)));await bpage.route('https://**/*',r=>r.abort());
+  await bpage.goto('http://127.0.0.1:5198/?giveup=direct',{waitUntil:'domcontentloaded'});
+  await bpage.waitForFunction(()=>!document.querySelector('[data-random-start]')?.disabled);
+  assert.equal(await bpage.locator('#give-up-button').isHidden(),true);
+  await bpage.locator('[data-random-start]').click();const giveup=bpage.locator('#give-up-button');assert.ok(await giveup.isVisible());
+  const layout=await bpage.evaluate(()=>{
+   const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+   const measure=()=>({score:rect('.score-main'),progress:rect('.progress-summary'),give:rect('#give-up-button'),menu:rect('#menu-button'),board:rect('#board'),width:innerWidth});
+   const before=measure(),time=document.querySelector('#score-timer'),pen=document.querySelector('#penalty-count'),old=time.textContent,oldP=pen.textContent,hidden=pen.parentElement.hidden;
+   time.textContent='99:59';pen.textContent='+999秒';pen.parentElement.hidden=false;
+   const stress=measure();time.textContent=old;pen.textContent=oldP;pen.parentElement.hidden=hidden;
+   return {before,stress};
+  });
+  for(const q of Object.values(layout)){
+   assert.ok(q.give.width>=44&&q.give.height>=44);assert.ok(q.score.right<=q.progress.left+1);assert.ok(q.progress.right<=q.give.left+1);assert.ok(q.give.right<=q.menu.left+1);assert.ok(q.menu.right<=q.width);assert.ok(q.give.bottom<=q.board.top+1);
+  }
+  await bpage.locator('#menu-button').click();
+  assert.deepEqual(await bpage.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action)),['random-retry-confirm','home','help','sources']);
+  await bpage.locator('#modal-close').click();await giveup.click();assert.match(await bpage.locator('#modal-content').textContent(),/ギブアップしますか/);
+  await bpage.locator('#modal-content [data-action="close"]').click();assert.ok(await giveup.isVisible());
+  await bpage.locator('#board-expand').click();assert.ok(await giveup.isVisible());await bpage.locator('#board-expand').click();
+  await giveup.click();await bpage.locator('#modal-content [data-action="give-up"]').click();
+  assert.equal(await giveup.isHidden(),true);assert.equal(await bpage.locator('#nodes [data-node]').count(),12);assert.equal(await bpage.locator('#clear-banner').isHidden(),true);
+  const saved=await bpage.evaluate(()=>{const s=JSON.parse(localStorage.getItem('family-tree-game:preview-giveup-direct:v1'));return {gaveUp:s.sessions[s.randomHorseByDifficulty.normal.stageId].gaveUp,best:Object.keys(s.best),old:localStorage.getItem('family-tree-game:v1')};});
+  assert.deepEqual(saved,{gaveUp:true,best:[],old:null});assert.deepEqual(berr,[]);
+  console.log('DIRECT_GIVEUP_BROWSER_PASS',width,JSON.stringify(layout));await bpage.close();
  }
 }finally{await browser?.close();server.close();}
