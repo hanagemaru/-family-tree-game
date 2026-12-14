@@ -1,3 +1,5 @@
+import {handleDynamicOgp} from './dynamic-ogp.js';
+import {SHARE_PATH} from '../dynamic-ogp.js';
 import {verifyHorseStage,verifyHorseActions} from './ranking-verification.js';
 import {HORSE_SCORE_VERSION} from '../horse-score.js';
 import {receiveGameplay} from './gameplay-analytics.js';
@@ -177,6 +179,7 @@ export async function handleRequest(request,env){
  let pathname=url.pathname;
  if(pathname===PREFIX)pathname='/';
  else if(pathname.startsWith(PREFIX+'/'))pathname=pathname.slice(PREFIX.length);
+ if(pathname.startsWith(SHARE_PATH))return handleDynamicOgp(request,pathname,env.DYNAMIC_OGP_MODE);
  if(pathname==='/api/gameplay-events'&&request.method==='POST')return receiveGameplay(request,env);
  if(pathname.startsWith('/api/')){
   if(!env.DB)return fail('ランキング準備中',503);
