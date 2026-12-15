@@ -143,7 +143,7 @@ test('active game menu prioritizes answer and contains only play and contextual 
  const app=await setup(t);const original=structuredClone(session(app));
  app.$('menu-button').click();
  const actions=[...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action);
- assert.deepEqual(actions,['give-up-confirm','home','random-retry-confirm','help','sources']);
+ assert.deepEqual(actions,['give-up-confirm','home','random-retry-confirm','help']);
  assert.match(app.$('modal-content').querySelector('.menu-answer').textContent,/ランキング・自己ベスト対象外/);
  assert.match(app.$('modal-content').querySelector('[data-action="home"]').textContent,/進行状況を保存/);
  assert.equal(app.$('modal-close').textContent,'ゲームに戻る');
@@ -159,7 +159,7 @@ test('active game menu prioritizes answer and contains only play and contextual 
 test('completed game menu offers results but no answer or same-puzzle restart',async t=>{
  const app=await setup(t);let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));
  app.advance(2000);app.$('modal-content').querySelector('[data-action="close"]').click();
- app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['result','random-retry-confirm','home','help','sources']);
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['result','random-retry-confirm','home','help']);
  assert.match(app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').textContent,/もう1問/);
 });
 
@@ -169,7 +169,7 @@ test('A menu and B direct give-up are exclusive; B confirm/cancel, no score and 
  app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(button.hidden,false);
  assert.ok(app.storageKeys().includes('family-tree-game:preview-giveup-direct:v1'));assert.equal(app.storageKeys().includes('family-tree-game:v1'),false);
  tryMove(app,move(app));const before=structuredClone(session(app));
- app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['home','random-retry-confirm','help','sources']);
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['home','random-retry-confirm','help']);
  app.$('modal-close').click();
  button.click();assert.match(app.$('modal-content').textContent,/ギブアップしますか/);assert.match(app.$('modal-content').textContent,/答えを表示/);
  assert.equal(app.$('modal-content').querySelector('[data-action="give-up"]').textContent,'ギブアップ');
@@ -178,7 +178,7 @@ test('A menu and B direct give-up are exclusive; B confirm/cancel, no score and 
  assert.equal(session(app).gaveUp,true);assert.equal(session(app).placed.length,12);assert.equal(button.hidden,true);
  assert.equal(app.storage().best['v6:normal'],undefined);assert.equal(app.$('clear-banner').hidden,true);
  app.advance(2500);assert.equal(app.$('modal').open,false);
- app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['random-retry-confirm','home','help','sources']);
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['random-retry-confirm','home','help']);
  app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();
  assert.equal(button.hidden,false);assert.equal(session(app).complete,false);
  app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();assert.equal(button.hidden,true);
@@ -217,10 +217,10 @@ test('segmented progress follows the real number of placed horses and resets on 
  app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();check(1);
 });
 
-test('home and play menus share the same information hierarchy and safe action order',async t=>{
+test('home owns information links and play retains only gameplay actions',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
- app.$('home-menu-button').click();assert.ok(app.$('modal-content').querySelector('.unified-menu'));assert.equal(app.$('modal-content').querySelectorAll('.menu-info-row').length,2);assert.ok(app.$('modal-content').querySelector('[href="https://hanage.app/games/horse-pedigree/"]'));app.$('modal-close').click();
- app.$('stage-list').querySelector('[data-random-start]').click();app.$('menu-button').click();assert.equal(app.$('modal-content').querySelectorAll('.menu-info-row').length,2);
+ app.$('home-menu-button').click();assert.ok(app.$('modal-content').querySelector('.unified-menu'));assert.equal(app.$('modal-content').querySelectorAll('.menu-row').length,4);assert.ok(app.$('modal-content').querySelector('[href="https://hanage.app/games/horse-pedigree/"]'));app.$('modal-close').click();
+ app.$('stage-list').querySelector('[data-random-start]').click();app.$('menu-button').click();assert.equal(app.$('modal-content').querySelector('[data-action="sources"]'),null);assert.equal(app.$('modal-content').querySelector('a'),null);
  assert.match(app.$('modal-content').querySelector('[data-action="home"]').textContent,/進行状況を保存/);
  assert.match(app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').textContent,/今の問題を終了/);
 });

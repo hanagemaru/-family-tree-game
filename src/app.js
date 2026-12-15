@@ -108,13 +108,11 @@ modal.addEventListener('click',event=>{
 });
 function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒。</li></ol>`);}
 $('help-button').addEventListener('click',help);
-// Both menus share the same two-column information block.
-function menuInfoLinks(playing){
- return `<div class="menu-info-grid"><div class="menu-info-row">${playing?'<button type="button" data-action="help">遊び方</button>':'<a href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a>'}<button type="button" data-action="sources">題材・出典</button></div><div class="menu-info-row"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>`;
-}
-$('home-menu-button').addEventListener('click',()=>openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="unified-menu home-info-menu">${menuInfoLinks(false)}</div>`,'閉じる','menu-sheet'));
+// Home owns information and policy links; play owns gameplay actions.
+$('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="unified-menu home-info-menu"><div class="menu-list"><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a class="menu-row" href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>','閉じる','menu-sheet'));
 function showSources(){
- const list=state?[state.stage]:randomHorseByDifficulty[selectedDifficulty]?[randomHorseByDifficulty[selectedDifficulty].stage]:[];
+ const savedStages=[randomHorseByDifficulty[selectedDifficulty],...Object.values(randomHorseByDifficulty),randomHorse,randomHorseLegacyEasy,...Object.values(randomHorseLegacyByDifficulty),...Object.values(randomHorseLegacyV5ByDifficulty)].filter(Boolean).map(g=>g.stage).filter(Boolean);
+ const list=state?[state.stage]:[...new Map(savedStages.map(stage=>[stage.id,stage])).values()];
  const stagesHtml=list.map(stage=>{
   // Horse sources are public by publisher here; specific citations for unrevealed
   // cards must never be included in stage-level references.
@@ -125,8 +123,10 @@ function showSources(){
    {label:'Wikipedia',url:'https://ja.wikipedia.org/'}
   ]:[...new Map([...stage.sources,...stage.people.map(p=>p.source)].filter(Boolean).map(s=>[s.url,s])).values()];
   // Do not reveal horses still hidden in the stock by listing their credits.
-  const visible=state?.stage.id===stage.id?new Set([...state.placed,...state.hand]):new Set();
-  const placed=state?.stage.id===stage.id?new Set(state.placed):new Set();
+  // Credits remain reachable on home after saving a game, without revealing stock.
+  const seen=state?.stage.id===stage.id?state:savedGame(stage);
+  const visible=new Set(seen?[...seen.placed,...seen.hand]:[]);
+  const placed=new Set(seen?seen.placed:[]);
   const profileEntries=stage.people.filter(p=>placed.has(p.id)).map(p=>{
    const links=horseProfileSources(horseProfiles[p.id],p.source?.url);
    if(!links.length)return '';
@@ -136,7 +136,7 @@ function showSources(){
   const profileCredits=profileEntries.length?
    '<h3>配置済みの馬のプロフィール資料</h3><ul class="profile-credits">'+profileEntries.join('')+'</ul>':'';
   const photos=stage.people.map(p=>({p,photo:horsePhotos[p.id]})).filter(x=>visible.has(x.p.id)&&x.photo);
-  const photoCredits=photos.length?'<h3>表示中のカード写真・著作者・ライセンス</h3><ul class="photo-credits">'+photos.map(({p,photo})=>{
+  const photoCredits=photos.length?'<h3>表示済みカードの写真・著作者・ライセンス</h3><ul class="photo-credits">'+photos.map(({p,photo})=>{
    const filePage=photo.filePage?.startsWith('https://commons.wikimedia.org/')?photo.filePage:'https://commons.wikimedia.org/';
    const licenseUrl=photo.licenseUrl?.startsWith('https://')?photo.licenseUrl:filePage;
    return '<li><strong>'+escape(p.name)+'</strong>：'+escape(photo.artist||'著作者不詳')+
@@ -233,7 +233,7 @@ function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(stat
  const row=(action,label,note='')=>`<button type="button" class="menu-row" data-action="${action}"><span>${label}</span>${note?`<small>${note}</small>`:''}</button>`;
  const answer=finished||directGiveUp?'':`<button type="button" class="menu-row menu-danger menu-answer" data-action="give-up-confirm"><span>答えを見る</span><small>ランキング・自己ベスト対象外</small></button>`;
  const actions=finished?(state.gaveUp?'':row('result','結果を見る'))+(random?row('random-retry-confirm','もう1問'):'')+row('home','ホームへ'):row('home','中断してホームへ','進行状況を保存')+(random?row('random-retry-confirm','別の問題','今の問題を終了'):'');
- openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="unified-menu game-menu"><div class="menu-list">${answer}${actions}</div>${menuInfoLinks(true)}</div>`,'ゲームに戻る','menu-sheet');
+ openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="unified-menu game-menu"><div class="menu-list">${answer}${actions}${row('help','遊び方')}</div></div>`,'ゲームに戻る','menu-sheet');
 }
 $('menu-button').addEventListener('click',menu);$('home-button').addEventListener('click',()=>state?menu():goHome());
 function handleAction(action){

@@ -108,7 +108,7 @@ test('HTML labels, descriptions and remote URLs are escaped or rejected',()=>{
  assert.doesNotMatch(html,/https:\/\/www\.wikidata\.org\/wiki\/Q1/);
  assert.deepEqual(horseProfileSources({sources:[{label:'bad',url:'javascript:alert(1)'},{label:'Wikidata',url:'https://www.wikidata.org/wiki/Q1'}]}),[{label:'Wikidata',url:'https://www.wikidata.org/wiki/Q1'}]);
 });
-test('privacy and terms links are accessible in both menus without leaving the running game',async t=>{
+test('privacy and terms links are centralized in home without losing saved progress',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
  const check=()=>{
   const content=app.$('modal-content');
@@ -124,9 +124,13 @@ test('privacy and terms links are accessible in both menus without leaving the r
  check();
  app.$('modal-close').click();
  app.$('stage-list').querySelector('[data-random-start]').click();
+ const before=structuredClone(app.storage().sessions);
  app.$('menu-button').click();
- check();
- app.$('modal-close').click();
+ for(const path of ['privacy','terms'])assert.equal(app.$('modal-content').querySelector('[href="https://hanage.app/'+path+'/"]'),null);
+ app.$('modal-content').querySelector('[data-action="home"]').click();
+ app.$('home-menu-button').click();check();app.$('modal-close').click();
+ app.$('stage-list').querySelector('[data-resume-start]').click();
+ assert.deepEqual(app.storage().sessions,before);
  assert.ok(!app.$('modal').open);
 });
 test('profile overlay hides close button and backdrop tap dismisses without affecting state',async t=>{
@@ -167,17 +171,21 @@ test('tapping a placed card opens profile, no penalty; selecting a hand card kee
  assert.equal(app.$('timer').textContent,'0:01','reading time counts toward ranked score');
  app.$('modal-close').click();
  app.$('menu-button').click();
+ assert.equal(app.$('modal-content').querySelector('[data-action="sources"]'),null);
+ app.$('modal-content').querySelector('[data-action="home"]').click();
+ app.$('home-menu-button').click();
  const sourceAction=app.$('modal-content').querySelector('[data-action="sources"]');
  assert.ok(sourceAction);
  sourceAction.click();
  assert.match(app.$('modal-content').textContent,/題材・出典/);
  assert.ok(app.$('modal-content').querySelector('.profile-credits'),'placed horse sources are available in the global credits');
  app.$('modal-close').click();
+ app.$('stage-list').querySelector('[data-resume-start]').click();
  // Opening/closing does not mutate actions, placed cards or mistakes.
  assert.deepEqual(app.storage().sessions, before.sessions);
  const card=app.$('hand').querySelector('[data-card]');
  card.click({detail:0});
- node.click({detail:0});
+ app.$('nodes').querySelector('[data-node]').click({detail:0});
  assert.equal(app.$('modal').open,true);
  assert.ok(app.$('modal-content').querySelector('[data-place-relation]'));
  assert.equal(app.$('modal-content').querySelector('.horse-profile'),null);
