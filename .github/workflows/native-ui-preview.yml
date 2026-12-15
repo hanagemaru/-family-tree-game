@@ -20,6 +20,8 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: npm run build
+      - name: Sample difficulty age distribution (diagnostic only)
+        run: node scripts/audit-preview-difficulty-age.mjs
       - name: Build additional licensed font specimens
         run: |
           python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1' 'Pillow==12.0.0'

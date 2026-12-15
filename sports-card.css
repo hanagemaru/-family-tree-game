@@ -791,3 +791,26 @@ body.playing #game-screen .stats #menu-button{
 }
 .menu-glyph{display:block;flex:none;width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){body.playing #game-screen .progress-segment{transition:none}}
+
+/* The bubble body and pointer always share the same computed background. */
+body.playing #game-screen #hint-button.card-hint-button::after{background:inherit}
+/* One consistent menu layout on the home and play screens. */
+dialog#modal.menu-sheet:has(.unified-menu){padding:6px 20px 8px}
+dialog#modal.menu-sheet:has(.unified-menu) #modal-content{padding:0}
+.menu-sheet .unified-menu{padding:4px 0 0}
+.menu-sheet .unified-menu .menu-list .menu-row{min-height:52px;padding:10px 4px;gap:3px;font-size:16px}
+.menu-sheet .unified-menu .menu-list .menu-answer{min-height:70px;padding:12px 14px;font-size:18px}
+.menu-sheet .unified-menu .menu-info-grid{display:grid;gap:0;padding:6px 0}
+.menu-sheet .unified-menu .menu-info-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.menu-sheet .unified-menu .menu-info-row>*{
+ display:flex;align-items:center;justify-content:flex-start;min-height:44px;
+ padding:8px 4px;margin:0;background:transparent;border:0;border-radius:6px;
+ color:#52695A;text-decoration:none;text-align:left;
+ font:500 13px/1.35 var(--font-ui);
+}
+.menu-sheet .unified-menu .menu-info-row>*:active{background:#E3ECDF}
+.menu-sheet .unified-menu .menu-info-row+.menu-info-row{border-top:1px solid #D3DDD0}
+dialog#modal.menu-sheet:has(.unified-menu) #modal-close{
+ border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;
+ min-height:48px;font:700 14px/1 var(--font-ui);
+}

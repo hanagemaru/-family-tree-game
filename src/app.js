@@ -108,7 +108,11 @@ modal.addEventListener('click',event=>{
 });
 function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒。</li></ol>`);}
 $('help-button').addEventListener('click',help);
-$('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="menu-list"><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div>','閉じる','menu-sheet'));
+// Both menus share the same two-column information block.
+function menuInfoLinks(playing){
+ return `<div class="menu-info-grid"><div class="menu-info-row">${playing?'<button type="button" data-action="help">遊び方</button>':'<a href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a>'}<button type="button" data-action="sources">題材・出典</button></div><div class="menu-info-row"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>`;
+}
+$('home-menu-button').addEventListener('click',()=>openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="unified-menu home-info-menu">${menuInfoLinks(false)}</div>`,'閉じる','menu-sheet'));
 function showSources(){
  const list=state?[state.stage]:randomHorseByDifficulty[selectedDifficulty]?[randomHorseByDifficulty[selectedDifficulty].stage]:[];
  const stagesHtml=list.map(stage=>{
@@ -228,7 +232,8 @@ $('give-up-button').addEventListener('click',()=>{if(directGiveUp&&state&&!state
 function menu(){if(!state){goHome();return;}const random=isRandomHorseStage(state.stage),finished=state.complete;
  const row=(action,label,note='')=>`<button type="button" class="menu-row" data-action="${action}"><span>${label}</span>${note?`<small>${note}</small>`:''}</button>`;
  const answer=finished||directGiveUp?'':`<button type="button" class="menu-row menu-danger menu-answer" data-action="give-up-confirm"><span>答えを見る</span><small>ランキング・自己ベスト対象外</small></button>`;
- openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="game-menu"><div class="menu-list">${answer}${finished&&!state.gaveUp?row('result','結果を見る'):''}${random?row('random-retry-confirm',finished?'もう1問':'別の問題'):''}${row('home',finished?'ホームへ':'中断してホームへ',finished?'':'進行状況を保存')}</div><div class="menu-foot game-menu-foot"><button type="button" data-action="help">遊び方</button><button type="button" data-action="sources">題材・出典</button></div><div class="menu-foot"><a href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>`,'ゲームに戻る','menu-sheet');
+ const actions=finished?(state.gaveUp?'':row('result','結果を見る'))+(random?row('random-retry-confirm','もう1問'):'')+row('home','ホームへ'):row('home','中断してホームへ','進行状況を保存')+(random?row('random-retry-confirm','別の問題','今の問題を終了'):'');
+ openDialog(`<h2 class="visually-hidden">メニュー</h2><div class="unified-menu game-menu"><div class="menu-list">${answer}${actions}</div>${menuInfoLinks(true)}</div>`,'ゲームに戻る','menu-sheet');
 }
 $('menu-button').addEventListener('click',menu);$('home-button').addEventListener('click',()=>state?menu():goHome());
 function handleAction(action){

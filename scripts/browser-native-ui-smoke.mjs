@@ -24,14 +24,15 @@ try{
   for(const level of ['easy','hard','normal']){await page.locator('[data-random-level="'+level+'"]').click();const after=await measure();assert.deepEqual(after.start,before.start);assert.deepEqual(after.resume,before.resume);}
   const checkMenuCenter=async(p,selector)=>{const d=await p.locator(selector).evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector('svg').getBoundingClientRect();return {dx:(a.left+a.right-b.left-b.right)/2,dy:(a.top+a.bottom-b.top-b.bottom)/2,w:a.width,h:a.height};});assert.ok(Math.abs(d.dx)<=.5&&Math.abs(d.dy)<=.5,JSON.stringify(d));assert.ok(d.w>=44&&d.h>=44);};
   await checkMenuCenter(page,'#home-menu-button');
-  await page.locator('#home-menu-button').click();assert.equal(await page.locator('#modal [data-action="help"]').count(),0);await page.locator('#modal-close').click();
+  const checkMenuGrid=async p=>{const grid=await p.locator('.menu-info-grid').evaluate(el=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return [...el.querySelectorAll('.menu-info-row')].map(row=>[...row.children].map(rect));});assert.equal(grid.length,2);for(const row of grid){assert.equal(row.length,2);assert.ok(row.every(r=>r.h>=44));assert.equal(row[0].y,row[1].y);}assert.equal(grid[0][0].x,grid[1][0].x);assert.equal(grid[0][1].x,grid[1][1].x);};
+  await page.locator('#home-menu-button').click();assert.equal(await page.locator('#modal [data-action="help"]').count(),0);await checkMenuGrid(page);await page.locator('#modal-close').click();
   await page.locator('[data-home-help]').click();assert.match(await page.locator('#modal-content').textContent(),/遊び方/);await page.locator('#modal-close').click();
   if(width===390){
    await page.locator('[data-random-start]').click();assert.equal(await page.locator('#give-up-button').isHidden(),true);
    await page.waitForFunction(()=>document.body.classList.contains('playing'));
    await page.locator('#menu-button').click();
    const menu=await page.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action));
-   assert.deepEqual(menu,['give-up-confirm','random-retry-confirm','home','help','sources']);
+   assert.deepEqual(menu,['give-up-confirm','home','random-retry-confirm','help','sources']);
    const answer=page.locator('.menu-answer');assert.ok(await answer.isVisible());assert.match(await answer.textContent(),/ランキング・自己ベスト対象外/);
    assert.ok((await answer.boundingBox()).height>=70);
    await answer.click();assert.match(await page.locator('#modal-content').textContent(),/ランキングと自己ベスト/);
@@ -77,8 +78,9 @@ try{
    if(q.penalty.width)assert.ok(q.penalty.right<=q.give.left&&q.penalty.top>=q.score.bottom-1);
    assert.ok(q.give.width>=44&&q.give.height>=44);assert.ok(q.score.right<=q.progress.left+1);assert.ok(q.progress.right<=q.give.left+1);assert.ok(q.give.right<=q.menu.left+1);assert.ok(q.menu.right<=q.width);assert.ok(q.give.bottom<=q.board.top+1);
   }
-  await bpage.locator('#menu-button').click();
-  assert.deepEqual(await bpage.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action)),['random-retry-confirm','home','help','sources']);
+  const hintColors=await bpage.locator('#hint-button').evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').backgroundColor]);assert.equal(hintColors[0],hintColors[1]);
+  await bpage.locator('#menu-button').click();await checkMenuGrid(bpage);
+  assert.deepEqual(await bpage.locator('#modal-content [data-action]').evaluateAll(els=>els.map(e=>e.dataset.action)),['home','random-retry-confirm','help','sources']);
   await bpage.locator('#modal-close').click();await giveup.click();assert.match(await bpage.locator('#modal-content').textContent(),/ギブアップしますか/);
   await bpage.locator('#modal-content [data-action="close"]').click();assert.ok(await giveup.isVisible());
   // The legacy expansion button is intentionally hidden in the current UI.
