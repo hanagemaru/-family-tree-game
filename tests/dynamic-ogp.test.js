@@ -11,6 +11,9 @@ test('horse OGP only encodes bounded public scores, with no horse IDs or ranking
  for(const s of ['other-0-0-0-0','easy-000-0-0-0','normal-1-1-0-0','normal-900-10-0-2','hard-86400-0-0-0','hard-0-0-0-0<script>'])assert.equal(decodeCard(s),null);
  assert.equal(shareEnabled({hostname:PREVIEW_HOST}),true);
  assert.equal(shareEnabled({hostname:'hanage.app'}),false);
+ assert.equal(shareEnabled({hostname:'hanage.app',pathname:'/games/horse-pedigree/play/'}),true);
+ assert.equal(shareEnabled({hostname:'hanage.app',pathname:'/games/horse-pedigree/'}),false);
+ assert.equal(shareUrl({hostname:'hanage.app',origin:'https://hanage.app',pathname:'/games/horse-pedigree/play/'},token),'https://hanage.app/games/horse-pedigree/play/api/share/v1/'+token);
  assert.equal(shareUrl({hostname:PREVIEW_HOST,origin:'https://'+PREVIEW_HOST},token),'https://'+PREVIEW_HOST+'/api/share/v1/'+token);
 });
 test('share HTML is crawler readable and opens the game without a result landing page',async()=>{

@@ -1,4 +1,4 @@
-import {encodeCard,decodeCard,shareText,shareUrl,xIntent,shareEnabled} from './dynamic-ogp.js';
+import {encodeCard,decodeCard,shareText,shareUrl,xIntent,shareEnabled,PREVIEW_HOST} from './dynamic-ogp.js';
 import {showShareConfirmation} from './share-confirmation.js';
 import {stages,stageById} from './data.js';
 import {relationLabels,newGame,place,pack,restore,formatTime,fitCamera,revealCamera} from './core.js';
@@ -700,7 +700,7 @@ function openShare(token,trigger){
  showShareConfirmation({imageUrl:url+'.png',intent:xIntent(shareText(card),url),trigger});
 }
 // Preview-only sample, no synthetic result saved or submitted.
-if(shareEnabled(globalThis.location)&&new URLSearchParams(location.search).get('sharePreview')==='1'){
+if(location.hostname===PREVIEW_HOST&&new URLSearchParams(location.search).get('sharePreview')==='1'){
  const sample=new URLSearchParams(location.search).get('card')||'normal-215-1-2-0';
  openShare(decodeCard(sample)?sample:'normal-215-1-2-0',document.querySelector('[data-random-start]'));
 }
