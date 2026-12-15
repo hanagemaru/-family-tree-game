@@ -106,7 +106,13 @@ modal.addEventListener('click',event=>{
   event.clientY<bounds.top||event.clientY>bounds.bottom;
  if(outside)closeDialog();
 });
-function help(){openDialog(`<h2>遊び方</h2><ol><li>手札をタップして、場のカードをタップ。続柄を選ぶと置けます。手札を場のカードに重ねて離しても選べます。</li><li>盤面は、スワイプで移動、ピンチや＋ / −で拡縮、「全体」で見渡せます。</li><li>タイムはプレイ時間にペナルティを足したものです。ヒント +10秒、ミス +15秒。</li></ol>`);}
+function help(){
+ const total=state?.stage.people.length||12;
+ const horse=!state||isHorseStage(state.stage);
+ const relations=horse?'父・母／産駒／きょうだい':'続柄';
+ const surrender=directGiveUp?'ギブアップ':'メニューの「答えを見る」';
+ openDialog(`<h2>遊び方</h2><p>${total}${horse?'頭':'人'}の${horse?'血統図':'家系図'}を完成させ、最短タイムを目指します。</p><ol><li>手札と場のカードを順にタップ（ドラッグでも可）。${relations}を選んで配置します。</li><li>盤面はスワイプで移動、ピンチや＋／−で拡縮。「全体」で見渡せます。</li></ol><p>ヒント＋10秒、ミス＋15秒をタイムに加算。${surrender}で完成図を表示できます（記録対象外）。</p>`);
+}
 $('help-button').addEventListener('click',help);
 // Home owns information and policy links; play owns gameplay actions.
 $('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="unified-menu home-info-menu"><div class="menu-list"><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a class="menu-row" href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>','閉じる','menu-sheet'));
