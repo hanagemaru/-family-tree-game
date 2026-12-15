@@ -658,7 +658,7 @@ document.addEventListener('error',event=>{
 renderHome();
 const readGameJSON=async path=>{const response=await fetch(path);if(!response.ok)throw Error('Failed to load '+path);return response.json();};
 void Promise.all([readGameJSON(v7Preview?'./data/horse-pedigree.v7.json':'./data/horse-pedigree.v1.json'),readGameJSON(v7Preview?'./data/horse-fame.v7.json':'./data/horse-fame-2026-10.v1.json'),
- readGameJSON('./data/horse-media.v1.json').catch(error=>{console.warn('Horse card photos unavailable, using illustrations',error);return {horses:{}};}),
+ readGameJSON(v7Preview?'./data/horse-media.v7.json':'./data/horse-media.v1.json').catch(error=>{console.warn('Horse card photos unavailable, using illustrations',error);return {horses:{}};}),
  readGameJSON(v7Preview?'./data/horse-profiles.v7.json':'./data/horse-profiles.v1.json').catch(error=>{console.warn('Horse profiles unavailable, falling back to birth year',error);return {horses:{}};})
 ]).then(([snapshot,fame,media,profiles])=>{
  horsePhotos=media?.horses||{};

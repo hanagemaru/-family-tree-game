@@ -28,6 +28,8 @@ for(const difficulty of levels){
  console.log('V7_BENCHMARK',difficulty,JSON.stringify(result.difficulties[difficulty]));
  assert.equal(m.valid,m.count,'every generated board must be valid');
  assert.ok(m.count>=Math.ceil(n*.99),'at least 99% generated');
+ assert.ok(m.quotaMatches>=Math.ceil(m.count*.95),'at least 95% difficulty quota matches');
+ assert.ok(m.unique>=Math.ceil(m.count*.95),'at most 5% repeated sets');
  if(difficulty==='easy'){assert.equal(m.lowFree,m.count,'no low-fame horse in beginner');assert.ok(m.modernG1Questions>=Math.ceil(m.count*.2),'recent G1 horses actually appear');}
  const generated=generateRandomHorseSession(pedigree,'restore-v7-'+difficulty,{version:V7_HORSE_GENERATOR_VERSION,difficulty,fameSnapshot});
  assert.deepEqual(restoreRandomHorseSession(pedigree,generated.descriptor,{fameSnapshot})?.descriptor,generated.descriptor);
