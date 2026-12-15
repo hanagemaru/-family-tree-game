@@ -33,7 +33,17 @@ try{
   if(!store().sessions[d.stageId].complete)throw Error('not complete');
  });
  const result=page.locator('#modal.result-sheet[open]');await result.waitFor({timeout:15000});
- const trigger=result.locator('[data-action="share-x"]');await trigger.click();
+ const trigger=result.locator('[data-action="share-x"]');
+ const buttons=result.locator('.result-actions > .sheet-btn');
+ assert.equal(await buttons.count(),3);
+ for(const [width,height] of [[320,480],[390,844]]){
+  await page.setViewportSize({width,height});
+  const rects=await buttons.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
+  for(const r of rects){assert.equal(r.height,rects[0].height,'all result buttons use the same height');assert.equal(r.width,rects[0].width);assert.equal(r.x,rects[0].x);}
+  assert.ok(Math.abs((rects[1].y-rects[0].y-rects[0].height)-(rects[2].y-rects[1].y-rects[1].height))<1,'result button gaps match');
+  console.log('LIVE_RESULT_BUTTON_LAYOUT_PASS',width,height,JSON.stringify(rects));
+ }
+ await trigger.click();
  const dialog=page.locator('.share-confirm-dialog[open]');await dialog.waitFor();
  await page.waitForFunction(()=>{const i=document.querySelector('.share-card-image img');return i?.complete&&i.naturalWidth===1200&&i.naturalHeight===630;});
  const image=await dialog.locator('img').getAttribute('src');await dialog.locator('.share-confirm-post').click();await dialog.waitFor({state:'hidden'});

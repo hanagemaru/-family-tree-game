@@ -540,7 +540,7 @@ function results(){
  const wasBest=state.newPersonalBest===true;
  const canRank=onlineRankingEnabled&&isCurrentRankedStage(state.stage),submitted=!!records.submitted?.[state.stage.id];
  const primary=sheetBtn('random-retry-confirm','もう1問');
- const share=shareEnabled(globalThis.location)&&isCurrentRankedStage(state.stage)&&encodeCard(difficulty,score)?`<div class="result-share">${sheetBtn('share-x','Xでポスト','secondary')}</div>`:'';
+ const share=shareEnabled(globalThis.location)&&isCurrentRankedStage(state.stage)&&encodeCard(difficulty,score)?sheetBtn('share-x','Xでポスト','secondary'):'';
  const links=[canRank&&!submitted?'<button type="button" data-action="ranking-submit">ランキング登録</button>':canRank?'<button type="button" data-action="ranking-view">ランキング</button>':'','<button type="button" data-action="home">ホーム</button>'].join('');
  openDialog(`<h2 class="visually-hidden">血統図完成</h2>
   <div class="result-hero"><span class="result-clear">CLEAR</span><span class="result-label">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · クリアタイム</span><b class="result-time">${formatTime(score.totalMs)}</b><div class="result-best-flag">${wasBest?'<span class="result-badge">NEW BEST</span>':''}</div><div class="result-best-row"><span>自己ベスト</span><b>${best?formatTime(best.totalMs??best.elapsed):'--:--'}</b></div><div class="result-counts"><span>ヒント ${score.hints}回</span><span>ミス ${score.errors}回</span></div>${submitted?'<span class="result-sub">ランキング登録ずみ</span>':''}</div>
@@ -549,8 +549,8 @@ function results(){
    <span>ヒント（${score.hints}頭）</span><span>+${score.hintMs/1000}秒</span>
    <span>誤回答（${score.errors}回）</span><span>+${score.mistakeMs/1000}秒</span>
   </div></details>
-  <div class="sheet-actions result-actions">${primary}${sheetBtn('close','完成図を見る','secondary')}</div>
-  ${share}<div class="sheet-links">${links}</div>`,'','result');
+  <div class="sheet-actions result-actions">${primary}${sheetBtn('close','完成図を見る','secondary')}${share}</div>
+  <div class="sheet-links">${links}</div>`,'','result');
 }
 // Pointer events unify mouse, pen and touch. No HTML Drag and Drop dependency on iOS.
 $('hand').addEventListener('pointerdown',e=>{

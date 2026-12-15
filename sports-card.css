@@ -811,8 +811,6 @@ dialog#modal.menu-sheet:has(.unified-menu) #modal-close{
 }
 
 /* Share-only additions: keep the current result hierarchy and the main UI unchanged. */
-.result-sheet .result-share{margin:8px 0 2px}
-.result-sheet .result-share .sheet-btn{width:100%;min-height:44px}
 dialog.share-confirm-dialog{position:fixed;inset:0;margin:auto;width:min(92vw,380px);max-height:calc(100dvh - 24px);padding:16px;border:1px solid #D3DDD0;border-radius:16px;background:#F6F8F9;color:#17301F;box-shadow:0 16px 48px #12251a55;overflow-y:auto;overscroll-behavior:contain;font-family:var(--font-ui)}
 dialog.share-confirm-dialog::backdrop{background:#04140a99;backdrop-filter:none}
 .share-confirm-content{display:grid;gap:10px;text-align:center;min-width:0}
