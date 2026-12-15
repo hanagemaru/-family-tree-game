@@ -181,8 +181,10 @@ test('tapping a placed card opens profile, no penalty; selecting a hand card kee
  assert.ok(app.$('modal-content').querySelector('.profile-credits'),'placed horse sources are available in the global credits');
  app.$('modal-close').click();
  app.$('stage-list').querySelector('[data-resume-start]').click();
- // Opening/closing does not mutate actions, placed cards or mistakes.
- assert.deepEqual(app.storage().sessions, before.sessions);
+ // The profile's reading time counts, but no gameplay action changes.
+ const expected=structuredClone(before.sessions);
+ for(const saved of Object.values(expected))saved.elapsed+=1000;
+ assert.deepEqual(app.storage().sessions,expected);
  const card=app.$('hand').querySelector('[data-card]');
  card.click({detail:0});
  app.$('nodes').querySelector('[data-node]').click({detail:0});
