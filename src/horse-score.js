@@ -21,5 +21,5 @@ export function useHorseHint(state,cardId){
  return true;
 }
 export function rankedHorseStage(stage){
- return (stage?.id?.includes(':horse-stage-v5:')||stage?.id?.includes(':horse-stage-v6:'))&&stage.people?.length===12;
+ return (stage?.id?.includes(':horse-stage-v5:')||stage?.id?.includes(':horse-stage-v6:')||stage?.id?.includes(':horse-stage-v7:'))&&stage.people?.length===12;
 }
