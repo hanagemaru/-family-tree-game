@@ -17,8 +17,9 @@ import {playerIdentity,rankingName,saveRankingName,createRankedRun,loadRankings,
 const analytics=createTracker();analytics.visit();
 const $=id=>document.getElementById(id);
 const previewHost=['horse-pedigree-native-ui-preview.jibunnha.workers.dev','localhost','127.0.0.1'].includes(globalThis.location?.hostname);
-const directGiveUp=previewHost&&new URLSearchParams(globalThis.location?.search||'').get('giveup')==='direct';
-const storageKey=directGiveUp?'family-tree-game:preview-giveup-direct:v1':'family-tree-game:v1';
+const productionHost=globalThis.location?.hostname==='hanage.app';
+const directGiveUp=productionHost||(previewHost&&new URLSearchParams(globalThis.location?.search||'').get('giveup')==='direct');
+const storageKey=previewHost&&directGiveUp?'family-tree-game:preview-giveup-direct:v1':'family-tree-game:v1';
 if(directGiveUp)$('game-screen').classList.add('direct-give-up-mode');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let records={sessions:{},best:{}};

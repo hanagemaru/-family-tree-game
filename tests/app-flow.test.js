@@ -192,11 +192,14 @@ test('B normal clear hides surrender and retains score and normal clear transiti
  assert.equal(app.$('clear-banner').hidden,false);app.advance(2000);
  assert.ok(app.$('modal-content').querySelector('.result-time'));assert.ok(app.storage().best['v6:normal']);
 });
-test('A default and non-preview host ignore direct query outside preview',async t=>{
- const app=await loadApp(undefined,{giveup:'direct',hostname:'hanage.app'});t.after(()=>app.restore());
- app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(app.$('give-up-button').hidden,true);
- app.$('menu-button').click();assert.ok(app.$('modal-content').querySelector('[data-action="give-up-confirm"]'));
- assert.ok(app.storageKeys().includes('family-tree-game:v1'));
+test('production uses approved direct surrender with existing save key; other hosts ignore preview query',async t=>{
+ for(const [hostname,giveup,expected] of [['hanage.app','menu',true],['hanage.app','direct',true],['example.com','direct',false]]){
+  const app=await loadApp(undefined,{giveup,hostname});try{
+   app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(app.$('give-up-button').hidden,!expected);
+   app.$('menu-button').click();assert.equal(!!app.$('modal-content').querySelector('[data-action="give-up-confirm"]'),!expected);
+   assert.ok(app.storageKeys().includes('family-tree-game:v1'));assert.ok(!app.storageKeys().includes('family-tree-game:preview-giveup-direct:v1'));
+  }finally{app.restore();}
+ }
 });
 
 test('segmented progress follows the real number of placed horses and resets on new play',async t=>{
