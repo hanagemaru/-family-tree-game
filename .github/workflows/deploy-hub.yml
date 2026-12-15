@@ -11,6 +11,7 @@ on:
       - '*.css'
       - 'data/**'
       - 'scripts/build.mjs'
+      - 'scripts/prepare-title-font.py'
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +41,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm test
       - run: npm run build
+      - name: Prepare selected title-only font
+        run: |
+          python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1'
+          python3 scripts/prepare-title-font.py
+          test -s dist/assets/title/senobi-title.woff2
       - name: Deploy only the horse-pedigree-hub Worker and its routes
         run: npx --yes wrangler@4.47.0 deploy --config wrangler.hub.jsonc
         env:
@@ -50,7 +56,14 @@ jobs:
         run: |
           base=https://hanage.app/games/horse-pedigree/play
           curl -fsS "$base/api/health"
-          curl -fsS "$base/" | grep -q '競走馬血統ならべ'
+          curl -fsS "$base/" -o /tmp/horse-live.html
+          grep -q '競走馬血統ならべ' /tmp/horse-live.html
+          grep -q 'id="give-up-button"' /tmp/horse-live.html
+          grep -q 'id="progress-segments"' /tmp/horse-live.html
+          curl -fsS "$base/src/app.js" -o /tmp/horse-live-app.js
+          grep -q 'const directGiveUp=productionHost' /tmp/horse-live-app.js
+          curl -fsS "$base/assets/title/senobi-title.woff2" -o /tmp/horse-live-title.woff2
+          test -s /tmp/horse-live-title.woff2
           curl -fsS "$base/src/gameplay-analytics.js" >/dev/null
           # Enabled mode rejects a foreign Origin with 403 (disabled mode would answer 204).
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/gameplay-events" \

@@ -93,6 +93,9 @@ test('all 12 horses can be completed via the real game UI and a score breakdown 
  while(!session(app).complete&&turns++<15)tryMove(app,move(app));
  assert.equal(session(app).complete,true);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
+ assert.equal(app.$('modal').open,false,'completed board visible before result');
+ assert.equal(app.$('clear-banner').hidden,false);assert.equal(app.$('clear-glow').hidden,false);assert.ok(app.$('game-screen').classList.contains('clear-celebrating'));
+ const elapsed=session(app).elapsed;app.advance(1500);assert.equal(app.$('modal').open,false);assert.equal(app.$('clear-banner').hidden,false);app.advance(500);assert.equal(app.$('modal').open,true);assert.equal(session(app).elapsed,elapsed);assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('clear-glow').hidden,true);assert.equal(app.$('game-screen').classList.contains('clear-celebrating'),false);
  assert.match(app.$('modal-content').textContent,/タイム/);
  assert.ok(app.$('modal-content').querySelector('.result-time'),'result sheet shows the time');
  assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null,'no registration where online ranking is unavailable');
@@ -105,6 +108,7 @@ test('full surrender never grants ranked win or a personal best',async t=>{
  app.$('modal-content').querySelector('[data-action="give-up-confirm"]').click();
  app.$('modal-content').querySelector('[data-action="give-up"]').click();
  assert.equal(session(app).gaveUp,true);
+ assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('clear-glow').hidden,true);app.advance(2500);assert.equal(app.$('modal').open,false);
  assert.equal(app.storage().best['v6:normal'],undefined);
  assert.equal(app.$('modal-content').querySelector('[data-action="ranking-submit"]'),null);
  assert.equal(app.$('nodes').querySelectorAll('[data-node]').length,12);
@@ -114,7 +118,7 @@ test('reloading resumes the original seed and cards; next puzzle uses a differen
  try{initial.$('stage-list').querySelector('[data-random-start]').click();saved=structuredClone(initial.storage());}
  finally{initial.restore();}
  const app=await loadApp(saved);t.after(()=>app.restore());
- const before=descriptor(app);app.$('stage-list').querySelector('[data-random-start]').click();
+ const before=descriptor(app);app.$('stage-list').querySelector('[data-resume-start]').click();
  assert.deepEqual(session(app),saved.sessions[before.stageId]);
  app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();app.$('modal-content').querySelector('[data-action="random-retry"]').click();
  assert.notEqual(descriptor(app).seed,before.seed);
@@ -122,4 +126,104 @@ test('reloading resumes the original seed and cards; next puzzle uses a differen
 test('leaderboard in direct static preview is transparent about being unavailable',async t=>{
  const app=await loadApp();t.after(()=>app.restore());
  assert.equal(app.$('stage-list').querySelector('[data-rank-view]'),null,'no ranking button where it cannot work');
+});
+
+for(const [label,previous,expected] of [['first',undefined,false],['improved',5000,true],['tie',0,false]]){
+ test('best marker only for strict improvement: '+label,async t=>{
+ const app=await loadApp({sessions:{},best:previous===undefined?{}:{'v6:normal':{totalMs:previous}}});t.after(()=>app.restore());
+ app.$('stage-list').querySelector('[data-random-start]').click();let turns=0;
+ while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ app.advance(2000);assert.equal(!!app.$('modal-content').querySelector('.result-badge'),expected);assert.ok(app.$('modal-content').querySelector('.result-best-row'));
+ });
+}
+
+test('leaving the completed board during the celebration never opens a stale result',async t=>{const app=await setup(t);let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));assert.equal(app.$('clear-banner').hidden,false);app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();app.advance(2500);assert.equal(app.$('home-screen').hidden,false);assert.equal(app.$('clear-banner').hidden,true);assert.equal(app.$('modal').open,false);});
+
+test('active game menu prioritizes answer and contains only play and contextual support actions',async t=>{
+ const app=await setup(t);const original=structuredClone(session(app));
+ app.$('menu-button').click();
+ const actions=[...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action);
+ assert.deepEqual(actions,['give-up-confirm','home','random-retry-confirm','help']);
+ assert.match(app.$('modal-content').querySelector('.menu-answer').textContent,/ランキング・自己ベスト対象外/);
+ assert.match(app.$('modal-content').querySelector('[data-action="home"]').textContent,/進行状況を保存/);
+ assert.equal(app.$('modal-close').textContent,'ゲームに戻る');
+ app.$('modal-content').querySelector('[data-action="give-up-confirm"]').click();
+ assert.match(app.$('modal-content').textContent,/ランキングと自己ベスト/);
+ app.$('modal-content').querySelector('[data-action="close"]').click();
+ assert.deepEqual(session(app),original);
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();
+ assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,false);
+ app.$('stage-list').querySelector('[data-resume-start]').click();
+ assert.deepEqual(session(app),original);
+});
+test('completed game menu offers results but no answer or same-puzzle restart',async t=>{
+ const app=await setup(t);let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ app.advance(2000);app.$('modal-content').querySelector('[data-action="close"]').click();
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['result','random-retry-confirm','home','help']);
+ assert.match(app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').textContent,/もう1問/);
+});
+
+test('A menu and B direct give-up are exclusive; B confirm/cancel, no score and no clear animation',async t=>{
+ const app=await loadApp(undefined,{giveup:'direct'});t.after(()=>app.restore());
+ const button=app.$('give-up-button');assert.equal(button.hidden,true);
+ app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(button.hidden,false);
+ assert.ok(app.storageKeys().includes('family-tree-game:preview-giveup-direct:v1'));assert.equal(app.storageKeys().includes('family-tree-game:v1'),false);
+ tryMove(app,move(app));const before=structuredClone(session(app));
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['home','random-retry-confirm','help']);
+ app.$('modal-close').click();
+ button.click();assert.match(app.$('modal-content').textContent,/ギブアップしますか/);assert.match(app.$('modal-content').textContent,/答えを表示/);
+ assert.equal(app.$('modal-content').querySelector('[data-action="give-up"]').textContent,'ギブアップ');
+ app.advance(1000);app.$('modal-content').querySelector('[data-action="close"]').click();assert.deepEqual(session(app),before);
+ button.click();app.$('modal-content').querySelector('[data-action="give-up"]').click();
+ assert.equal(session(app).gaveUp,true);assert.equal(session(app).placed.length,12);assert.equal(button.hidden,true);
+ assert.equal(app.storage().best['v6:normal'],undefined);assert.equal(app.$('clear-banner').hidden,true);
+ app.advance(2500);assert.equal(app.$('modal').open,false);
+ app.$('menu-button').click();assert.deepEqual([...app.$('modal-content').querySelectorAll('[data-action]')].map(el=>el.dataset.action),['random-retry-confirm','home','help']);
+ app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();
+ assert.equal(button.hidden,false);assert.equal(session(app).complete,false);
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();assert.equal(button.hidden,true);
+ app.$('stage-list').querySelector('[data-resume-start]').click();assert.equal(button.hidden,false);
+});
+test('B normal clear hides surrender and retains score and normal clear transition',async t=>{
+ const app=await loadApp(undefined,{giveup:'direct'});t.after(()=>app.restore());
+ app.$('stage-list').querySelector('[data-random-start]').click();let turns=0;
+ while(!session(app).complete&&turns++<15)tryMove(app,move(app));
+ assert.ok(!session(app).gaveUp);assert.equal(app.$('give-up-button').hidden,true);
+ assert.equal(app.$('clear-banner').hidden,false);app.advance(2000);
+ assert.ok(app.$('modal-content').querySelector('.result-time'));assert.ok(app.storage().best['v6:normal']);
+});
+test('production uses approved direct surrender with existing save key; other hosts ignore preview query',async t=>{
+ for(const [hostname,giveup,expected] of [['hanage.app','menu',true],['hanage.app','direct',true],['example.com','direct',false]]){
+  const app=await loadApp(undefined,{giveup,hostname});try{
+   app.$('stage-list').querySelector('[data-random-start]').click();assert.equal(app.$('give-up-button').hidden,!expected);
+   app.$('menu-button').click();assert.equal(!!app.$('modal-content').querySelector('[data-action="give-up-confirm"]'),!expected);
+   assert.ok(app.storageKeys().includes('family-tree-game:v1'));assert.ok(!app.storageKeys().includes('family-tree-game:preview-giveup-direct:v1'));
+  }finally{app.restore();}
+ }
+});
+
+test('segmented progress follows the real number of placed horses and resets on new play',async t=>{
+ const app=await setup(t),bar=app.$('game-progress'),track=app.$('progress-segments');
+ const check=(placed,total=12)=>{
+  assert.equal(track.children.length,total);
+  assert.equal(track.querySelectorAll('.filled').length,placed);
+  assert.equal(bar.getAttribute('aria-valuenow'),String(placed));
+  assert.equal(bar.getAttribute('aria-valuemax'),String(total));
+  assert.ok([...track.children].every((el,i)=>el.classList.contains('filled')===(i<placed)));
+ };
+ check(1);tryMove(app,move(app));check(2);
+ const m=move(app);select(app,m.cardId);app.$('hint-button').click();check(2);
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="home"]').click();
+ app.$('stage-list').querySelector('[data-resume-start]').click();check(2);
+ let turns=0;while(!session(app).complete&&turns++<15)tryMove(app,move(app));check(12);
+ app.advance(2000);app.$('modal-content').querySelector('[data-action="close"]').click();
+ app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').click();check(1);
+});
+
+test('home owns information links and play retains only gameplay actions',async t=>{
+ const app=await loadApp();t.after(()=>app.restore());
+ app.$('home-menu-button').click();assert.ok(app.$('modal-content').querySelector('.unified-menu'));assert.equal(app.$('modal-content').querySelectorAll('.menu-row').length,4);assert.ok(app.$('modal-content').querySelector('[href="https://hanage.app/games/horse-pedigree/"]'));app.$('modal-close').click();
+ app.$('stage-list').querySelector('[data-random-start]').click();app.$('menu-button').click();assert.equal(app.$('modal-content').querySelector('[data-action="sources"]'),null);assert.equal(app.$('modal-content').querySelector('a'),null);
+ assert.match(app.$('modal-content').querySelector('[data-action="home"]').textContent,/進行状況を保存/);
+ assert.match(app.$('modal-content').querySelector('[data-action="random-retry-confirm"]').textContent,/今の問題を終了/);
 });
