@@ -72,7 +72,9 @@ def parse_table(url,y,mode,cutoff):
             race=c[1];horse=nm(c[course+1])
             if not validname(horse):continue
             # A tied first place is two official winners, not one horse name.
-            winners=re.split(r'\s+',re.sub(r'(?:※|注記[:：]?)\s*同着.*
+            winners=re.split(r'\s+',re.sub(r'(?:※|注記[:：]?)\s*同着.*$','',horse).strip()) if '同着' in horse else [horse]
+            for winner in winners:
+                if validname(winner):rows.append({'name':winner,'race':race,'grade':g,'year':y,'date':str(d),'position':1,'source':url,'provider':'JRA'})
             if mode=='jra1' and y>=cutoff.year-2:
                 for a in tr.find_all('a',href=True):
                     h=urljoin(url,a['href'])

@@ -28,7 +28,9 @@ jobs:
           if [ ! -s data/horse-pedigree.v7.json ] || [ "${{ inputs.refresh }}" = "true" ]; then
             python3 scripts/collect_horse_v7.py --cutoff 2026-12-15
           fi
-          python3 scripts/supplement_horse_v7.py
+          python3 -m py_compile scripts/collect_horse_v7.py scripts/supplement_horse_v7.py scripts/collect_horse_media.py
+          python3 scripts/supplement_horse_v7.py --facts-only
+          python3 scripts/supplement_horse_v7.py --photos-only
       - name: Freeze supplemental data only on the preview branch
         id: freeze
         run: |
