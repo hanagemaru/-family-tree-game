@@ -26,4 +26,4 @@ export function shareUrl(location,token){
  return new URL('api/share/v1/'+token,base).href;
 }
 export function xIntent(text,url){return 'https://twitter.com/intent/tweet?'+new URLSearchParams({text,url});}
-export function shareEnabled(location){return location?.hostname===PREVIEW_HOST||(location?.hostname==='hanage.app'&&location.pathname?.startsWith(HUB_PLAY));}
+export function shareEnabled(location){return location?.hostname===PREVIEW_HOST||(location?.hostname==='hanage.app'&&location.pathname?.startsWith(HUB_PLAY)===true);}
