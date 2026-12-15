@@ -809,3 +809,17 @@ dialog#modal.menu-sheet:has(.unified-menu) #modal-close{
  border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;
  min-height:48px;font:700 14px/1 var(--font-ui);
 }
+
+/* Share-only additions: keep the current result hierarchy and the main UI unchanged. */
+.result-sheet .result-share{margin:8px 0 2px}
+.result-sheet .result-share .sheet-btn{width:100%;min-height:44px}
+dialog.share-confirm-dialog{position:fixed;inset:0;margin:auto;width:min(92vw,380px);max-height:calc(100dvh - 24px);padding:16px;border:1px solid #D3DDD0;border-radius:16px;background:#F6F8F9;color:#17301F;box-shadow:0 16px 48px #12251a55;overflow-y:auto;overscroll-behavior:contain;font-family:var(--font-ui)}
+dialog.share-confirm-dialog::backdrop{background:#04140a99;backdrop-filter:none}
+.share-confirm-content{display:grid;gap:10px;text-align:center;min-width:0}
+.share-card-preview{display:grid;gap:8px;margin:0;min-width:0}
+.share-card-preview figcaption{font:700 14px/1.4 var(--font-ui);color:#3F574B}
+.share-card-image{position:relative;width:100%;aspect-ratio:1200 / 630;overflow:hidden;border:1px solid #D3DDD0;border-radius:6px;background:#1d2f27}
+.share-card-image img{display:block;width:100%;height:auto}
+.share-card-status{position:absolute;inset:0;display:grid;place-content:center;padding:10px;color:#F6F8F9;background:#1d2f27;font:600 13px/1.5 var(--font-ui)}
+dialog.share-confirm-dialog .share-card-note{margin:0;font:500 12px/1.55 var(--font-ui);color:#52695A;line-break:strict}
+.share-confirm-dialog .sheet-btn{width:100%;min-height:44px}

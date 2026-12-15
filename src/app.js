@@ -1,3 +1,5 @@
+import {encodeCard,decodeCard,shareText,shareUrl,xIntent,shareEnabled,PREVIEW_HOST} from './dynamic-ogp.js';
+import {showShareConfirmation} from './share-confirmation.js';
 import {stages,stageById} from './data.js';
 import {relationLabels,newGame,place,pack,restore,formatTime,fitCamera,revealCamera} from './core.js';
 import {horseSex,horseSexLabel,horseSexTone} from './horse-sex.js';
@@ -18,7 +20,7 @@ const analytics=createTracker();analytics.visit();
 const $=id=>document.getElementById(id);
 const previewHost=['horse-pedigree-native-ui-preview.jibunnha.workers.dev','localhost','127.0.0.1'].includes(globalThis.location?.hostname);
 const productionHost=globalThis.location?.hostname==='hanage.app';
-const directGiveUp=productionHost||(previewHost&&new URLSearchParams(globalThis.location?.search||'').get('giveup')==='direct');
+const directGiveUp=productionHost||shareEnabled(globalThis.location)||(previewHost&&new URLSearchParams(globalThis.location?.search||'').get('giveup')==='direct');
 const storageKey=previewHost&&directGiveUp?'family-tree-game:preview-giveup-direct:v1':'family-tree-game:v1';
 if(directGiveUp)$('game-screen').classList.add('direct-give-up-mode');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -258,6 +260,13 @@ function handleAction(action){
  if(action==='random-retry'){closeDialog();startRandomHorse(true,randomDescriptorForStage(state.stage)?.difficulty||selectedDifficulty);}
  if(action==='give-up-confirm')confirmAnswer();
  if(action==='give-up')showAnswer();
+ if(action==='share-x'){
+  if(state?.complete&&!state.gaveUp&&isCurrentRankedStage(state.stage)&&shareEnabled(globalThis.location)){
+   const token=encodeCard(randomDescriptorForStage(state.stage)?.difficulty,horseScore(state));
+   if(token)openShare(token,modal.querySelector('[data-action="share-x"]'));
+  }
+  return;
+ }
  if(action==='result')results();
  if(action==='help')help();
  if(action==='sources')showSources();
@@ -531,6 +540,7 @@ function results(){
  const wasBest=state.newPersonalBest===true;
  const canRank=onlineRankingEnabled&&isCurrentRankedStage(state.stage),submitted=!!records.submitted?.[state.stage.id];
  const primary=sheetBtn('random-retry-confirm','もう1問');
+ const share=shareEnabled(globalThis.location)&&isCurrentRankedStage(state.stage)&&encodeCard(difficulty,score)?`<div class="result-share">${sheetBtn('share-x','Xでポスト','secondary')}</div>`:'';
  const links=[canRank&&!submitted?'<button type="button" data-action="ranking-submit">ランキング登録</button>':canRank?'<button type="button" data-action="ranking-view">ランキング</button>':'','<button type="button" data-action="home">ホーム</button>'].join('');
  openDialog(`<h2 class="visually-hidden">血統図完成</h2>
   <div class="result-hero"><span class="result-clear">CLEAR</span><span class="result-label">${escape(HORSE_DIFFICULTIES[difficulty]?.label||'')} · クリアタイム</span><b class="result-time">${formatTime(score.totalMs)}</b><div class="result-best-flag">${wasBest?'<span class="result-badge">NEW BEST</span>':''}</div><div class="result-best-row"><span>自己ベスト</span><b>${best?formatTime(best.totalMs??best.elapsed):'--:--'}</b></div><div class="result-counts"><span>ヒント ${score.hints}回</span><span>ミス ${score.errors}回</span></div>${submitted?'<span class="result-sub">ランキング登録ずみ</span>':''}</div>
@@ -540,7 +550,7 @@ function results(){
    <span>誤回答（${score.errors}回）</span><span>+${score.mistakeMs/1000}秒</span>
   </div></details>
   <div class="sheet-actions result-actions">${primary}${sheetBtn('close','完成図を見る','secondary')}</div>
-  <div class="sheet-links">${links}</div>`,'','result');
+  ${share}<div class="sheet-links">${links}</div>`,'','result');
 }
 // Pointer events unify mouse, pen and touch. No HTML Drag and Drop dependency on iOS.
 $('hand').addEventListener('pointerdown',e=>{
@@ -683,3 +693,14 @@ void Promise.all([readGameJSON('./data/horse-pedigree.v1.json'),readGameJSON('./
  const resumeId=records.playingStageId;
  if(resumeId){const g=Object.values(randomHorseByDifficulty).find(x=>x?.stage.id===resumeId),sv=g&&savedGame(g.stage);if(sv&&!sv.complete){selectedDifficulty=g.descriptor.difficulty||selectedDifficulty;start(g.stage);}}
 }).catch(error=>{console.error('Horse difficulty data unavailable',error);randomHorseError='競走馬データを読み込めませんでした。通信環境を確認してください。';renderHome();});
+
+function openShare(token,trigger){
+ const card=decodeCard(token);if(!card)return;
+ const url=shareUrl(globalThis.location,token);
+ showShareConfirmation({imageUrl:url+'.png',intent:xIntent(shareText(card),url),trigger});
+}
+// Preview-only sample, no synthetic result saved or submitted.
+if(location.hostname===PREVIEW_HOST&&new URLSearchParams(location.search).get('sharePreview')==='1'){
+ const sample=new URLSearchParams(location.search).get('card')||'normal-215-1-2-0';
+ openShare(decodeCard(sample)?sample:'normal-215-1-2-0',document.querySelector('[data-random-start]'));
+}

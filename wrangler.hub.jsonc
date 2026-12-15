@@ -4,7 +4,7 @@
   "main": "src/server/worker.js",
   "compatibility_date": "2026-11-01",
   // Play counting (visit/start/complete). Set to "off" to stop; see docs/gameplay-analytics-2026-11-24.md.
-  "vars": { "GAMEPLAY_ANALYTICS_MODE": "production" },
+  "vars": { "GAMEPLAY_ANALYTICS_MODE": "production", "DYNAMIC_OGP_MODE": "production" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

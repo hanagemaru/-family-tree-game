@@ -12,6 +12,8 @@ on:
       - 'data/**'
       - 'scripts/build.mjs'
       - 'scripts/prepare-title-font.py'
+      - 'scripts/generate-ogp-font.py'
+      - 'scripts/verify-dynamic-ogp-live.mjs'
   workflow_dispatch:
 
 concurrency:
@@ -23,7 +25,7 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,8 +48,12 @@ jobs:
           python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1'
           python3 scripts/prepare-title-font.py
           test -s dist/assets/title/senobi-title.woff2
+      - name: Verify committed OGP font atlas and production build
+        run: |
+          node --input-type=module -e "import { ATLAS } from './src/server/ogp-font.generated.js'; if (!ATLAS.titleMain || !ATLAS['large:0']) process.exit(1)"
+          test -s dist/src/server/ogp-font.generated.js
       - name: Deploy only the horse-pedigree-hub Worker and its routes
-        run: npx --yes wrangler@4.47.0 deploy --config wrangler.hub.jsonc
+        run: npx --yes wrangler@4.148.0 deploy --config wrangler.hub.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -55,14 +61,14 @@ jobs:
       - name: Verify the live game and play counting (no data written)
         run: |
           base=https://hanage.app/games/horse-pedigree/play
-          curl -fsS "$base/api/health"
-          curl -fsS "$base/" -o /tmp/horse-live.html
+          echo "Checking ranking health"; curl -fsS --retry 3 "$base/api/health"
+          echo "Checking game root"; curl -fsS --retry 3 "$base/" -o /tmp/horse-live.html
           grep -q '競走馬血統ならべ' /tmp/horse-live.html
           grep -q 'id="give-up-button"' /tmp/horse-live.html
           grep -q 'id="progress-segments"' /tmp/horse-live.html
-          curl -fsS "$base/src/app.js" -o /tmp/horse-live-app.js
+          echo "Checking application asset"; curl -fsS "$base/src/app.js" -o /tmp/horse-live-app.js
           grep -q 'const directGiveUp=productionHost' /tmp/horse-live-app.js
-          curl -fsS "$base/assets/title/senobi-title.woff2" -o /tmp/horse-live-title.woff2
+          echo "Checking title font"; curl -fsS "$base/assets/title/senobi-title.woff2" -o /tmp/horse-live-title.woff2
           test -s /tmp/horse-live-title.woff2
           curl -fsS "$base/src/gameplay-analytics.js" >/dev/null
           # Enabled mode rejects a foreign Origin with 403 (disabled mode would answer 204).
@@ -70,3 +76,8 @@ jobs:
             -H 'Content-Type: application/json' -H 'Origin: https://invalid.example' -d '{}')
           echo "gameplay-events with foreign origin: HTTP $code"
           [ "$code" = 403 ]
+      - name: Verify live X sharing without production writes
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node scripts/verify-dynamic-ogp-live.mjs

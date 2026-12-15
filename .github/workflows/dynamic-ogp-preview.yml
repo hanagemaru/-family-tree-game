@@ -1,0 +1,49 @@
+name: Horse dynamic OGP isolated preview
+on:
+  push:
+    branches: [feat/dynamic-ogp-20261214]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: horse-pedigree-ogp-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.ref_name == 'feat/dynamic-ogp-20261214'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - name: Generate the selected title and OGP font assets
+        run: |
+          python3 -m pip install --break-system-packages 'fonttools[woff]==4.61.1' 'Pillow==12.0.0'
+          python3 scripts/prepare-title-font.py
+          python3 scripts/generate-ogp-font.py
+          cp src/server/ogp-font.generated.js dist/src/server/ogp-font.generated.js
+      - run: npm test
+      - name: Deploy separate preview Worker (no production D1, routes, or secrets binding)
+        run: |
+          cat > wrangler.ogp-preview.json <<'EOF'
+          {"name":"horse-pedigree-ogp-preview","main":"src/server/worker.js","compatibility_date":"2026-11-01","workers_dev":true,"vars":{"DYNAMIC_OGP_MODE":"preview","GAMEPLAY_ANALYTICS_MODE":"off"},"assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":true}}
+          EOF
+          npx --yes wrangler@4.148.0 deploy --config wrangler.ogp-preview.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Verify real result card and direct navigation
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node scripts/verify-dynamic-ogp.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: horse-ogp-screenshots
+          path: horse-ogp-*.png
+          if-no-files-found: ignore
