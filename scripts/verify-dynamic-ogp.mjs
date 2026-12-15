@@ -33,11 +33,48 @@ try{
  await page.locator('#modal.result-sheet[open]').waitFor({timeout:10000});
  const button=page.locator('[data-action="share-x"]');await button.waitFor({state:'visible'});
  await page.screenshot({path:'horse-ogp-result.png'});
- await button.click();const intent=new URL(await page.evaluate(()=>window.__intent));
+ assert.equal(await page.locator('.share-card-image img').count(),0);
+ await button.click();
+ const dialog=page.locator('.share-confirm-dialog');
+ await dialog.waitFor({state:'visible'});
+ assert.equal(await dialog.locator('h1,h2,h3').count(),0);
+ assert.equal(await page.evaluate(()=>window.__intent),undefined);
+ await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ assert.ok(await page.locator('#modal.result-sheet[open]').isVisible());
+ assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+ await button.click();
+ const image=dialog.locator('img');
+ await page.waitForFunction(()=>{const i=document.querySelector('.share-card-image img');return i?.complete&&i.naturalWidth===1200&&i.naturalHeight===630;});
+ const previewSrc=await image.getAttribute('src');
+ const bounds=await dialog.boundingBox();assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=391&&bounds.y+bounds.height<=845);
+ await page.screenshot({path:'horse-ogp-confirm.png'});
+ await dialog.locator('.share-confirm-post').click();
+ await dialog.waitFor({state:'hidden'});
+ const intent=new URL(await page.evaluate(()=>window.__intent));
  assert.equal(intent.hostname,'twitter.com');assert.ok(intent.searchParams.get('text').includes('競走馬血統ならべ｜中級'));
- const card=intent.searchParams.get('url');assert.ok(card.startsWith(base+'/api/share/v1/normal-'));
+ const card=intent.searchParams.get('url');assert.ok(card.startsWith(base+'/api/share/v1/normal-'));assert.equal(previewSrc,card+'.png');
+ assert.ok(await page.locator('#modal.result-sheet[open]').isVisible());
+ await page.goto(base+'/?sharePreview=1');await page.locator('.share-confirm-dialog[open]').waitFor();await page.locator('.share-confirm-back').click();
+ await page.goto(base+'/?sharePreview=1');await page.locator('.share-confirm-dialog[open]').waitFor();await page.keyboard.press('Escape');
  await page.goto(base+'/api/share/v1/normal-215-1-2-3.png');await page.locator('img').waitFor();await page.screenshot({path:'horse-ogp-card.png'});
  await page.goto(card);await page.waitForURL(base+'/?utm_source=share&utm_medium=share');await page.locator('[data-random-start]').waitFor();
  assert.ok(await page.locator('#home-screen').isVisible());console.log('HORSE_BROWSER_PASS',card,page.url());
  await context.close();
+ for(const [width,height] of [[320,480],[390,844]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  try{
+   const p=await ctx.newPage();const sample=base+'/api/share/v1/normal-215-1-2-0.png';let blocked=0;
+   await p.route(sample,route=>{blocked++;return route.abort();});
+   await p.goto(base+'/?sharePreview=1');const d=p.locator('.share-confirm-dialog[open]');
+   await d.locator('.share-card-status').filter({hasText:'画像を確認できませんでした'}).waitFor();
+   assert.equal(blocked,1);assert.ok(await d.locator('.share-confirm-post').isEnabled());
+   await d.locator('.share-confirm-back').click();await d.waitFor({state:'hidden'});
+   await p.unroute(sample);await p.goto(base+'/?sharePreview=1');await p.waitForFunction(()=>document.querySelector('.share-card-image img')?.naturalWidth===1200);
+   const b=await d.boundingBox();assert.ok(b.x>=0&&b.y>=0&&b.x+b.width<=width+1&&b.y+b.height<=height+1);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await p.screenshot({path:'horse-ogp-confirm-'+width+'.png'});
+   await p.keyboard.press('Escape');await d.waitFor({state:'hidden'});
+   console.log('HORSE_CONFIRM_PASS',width,height);
+  }finally{await ctx.close();}
+ }
 }finally{await browser.close();}

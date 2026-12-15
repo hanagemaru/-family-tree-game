@@ -92,7 +92,7 @@ test('licensed photo is displayed on cards and its individual attribution is rea
  assert.ok(images.length>0,'use Commons image when the selected horses are covered');
  assert.ok(images.every(img=>/^https:\/\/(?:thumb|upload)\.wikimedia\.org\//.test(img.getAttribute('src'))));
  app.$('sources-button').click();
- assert.match(app.$('modal-content').textContent,/カード写真・著作者・ライセンス/);
+ assert.match(app.$('modal-content').textContent,/カードの写真・著作者・ライセンス/);
  assert.match(app.$('modal-content').textContent,/CC BY|CC0|Public domain/);
  assert.ok(app.$('modal-content').querySelectorAll('a').some(a=>a.getAttribute('href')?.startsWith('https://commons.wikimedia.org/')));
 });

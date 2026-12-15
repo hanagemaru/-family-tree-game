@@ -687,5 +687,139 @@ body.playing #game-screen.clear-celebrating #progress-fill{background:#F3C960;bo
 .menu-sheet .game-menu-foot>button{min-height:44px;padding:8px;text-align:center;border-radius:7px}
 .menu-sheet .game-menu-foot>button:active{background:#E3ECDF}
 dialog#modal.menu-sheet:has(.game-menu) #modal-close{border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;min-height:48px}
-/* The result's primary replay action remains first. Sharing is secondary. */
-.result-sheet .result-x-action{display:block;width:100%;min-height:44px;margin-top:10px;border-color:#91aa93;background:transparent;color:#f6f7f1}
+
+/* Preview B: permanent secondary surrender control, separate from the menu.
+   It consumes no extra board/hand height; 44px target even at 320px. */
+body.playing #game-screen.direct-give-up-mode .stats{gap:8px}
+body.playing #game-screen .stats .direct-give-up{
+ order:98;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+ min-height:44px;min-width:78px;padding:0 7px;border:1px solid #C89480;
+ border-radius:9px;background:#342F27;color:#FFD8C5;box-shadow:none;
+ font:700 12px/1.25 var(--font-ui);white-space:nowrap;touch-action:manipulation
+}
+body.playing #game-screen .stats .direct-give-up:active{background:#574136}
+body.playing #game-screen.direct-give-up-mode .stats #menu-button{margin-left:0}
+body.playing #game-screen.direct-give-up-mode .stats .score-main{min-width:0}
+body.playing #game-screen.direct-give-up-mode .stats .progress-summary{flex:0 0 auto}
+@media(max-width:360px){
+ body.playing #game-screen.direct-give-up-mode .stats{padding-inline:9px;gap:5px}
+ body.playing #game-screen.direct-give-up-mode .stats #score-timer{font-size:25px}
+ body.playing #game-screen.direct-give-up-mode .stats #placed-count{font-size:20px}
+ body.playing #game-screen.direct-give-up-mode .stats .progress-summary{font-size:11px}
+ body.playing #game-screen.direct-give-up-mode .stats .progress-summary small{font-size:9px}
+ body.playing #game-screen .stats .direct-give-up{min-width:72px;padding-inline:5px;font-size:11px}
+}
+
+/* B2 HUD: one grid for the two score metrics and two actions.
+   Keep a stable third row for the penalty; do not let the counter or penalty
+   change the field height. A retains its existing header. */
+.hud-progress-label{display:none}
+body.playing #game-screen.direct-give-up-mode .stats{
+ display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 78px 44px;
+ grid-template-rows:12px 29px 13px;column-gap:9px;row-gap:2px;align-items:center;
+ padding:8px 14px; padding-top:max(8px,env(safe-area-inset-top));
+ flex:0 0 auto;min-height:74px;
+}
+body.playing #game-screen.direct-give-up-mode .stats .score-main,
+body.playing #game-screen.direct-give-up-mode .stats .progress-summary{display:contents}
+body.playing #game-screen.direct-give-up-mode .stats .score-main small,
+body.playing #game-screen.direct-give-up-mode .stats .hud-progress-label{
+ display:block;color:#C9DACD;font:500 10px/12px var(--font-ui);text-align:left;text-shadow:none;white-space:nowrap
+}
+body.playing #game-screen.direct-give-up-mode .stats .score-main small{grid-area:1/1}
+body.playing #game-screen.direct-give-up-mode .stats .hud-progress-label{grid-area:1/2}
+body.playing #game-screen.direct-give-up-mode .stats #score-timer,
+body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value{
+ align-self:center;justify-self:start;white-space:nowrap;line-height:1;text-align:left
+}
+body.playing #game-screen.direct-give-up-mode .stats #score-timer{
+ grid-area:2/1;font:800 28px/1 var(--font-num);color:#F6F7F1;text-shadow:none;letter-spacing:0
+}
+body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value{
+ grid-area:2/2;display:flex;align-items:baseline;gap:2px;color:#DCE8DE;font:600 11px/1 var(--font-ui);text-shadow:none
+}
+body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value #placed-count{
+ font:800 28px/1 var(--font-num);color:#F6F7F1;text-shadow:none
+}
+body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value #total-count{font-family:var(--font-num);font-size:13px}
+body.playing #game-screen.direct-give-up-mode .stats .progress-summary br{display:none}
+body.playing #game-screen.direct-give-up-mode .stats .hud-penalty{
+ grid-area:3/1/4/3;justify-self:start;font:500 10px/13px var(--font-ui);
+ color:#C9DACD;text-shadow:none;white-space:nowrap
+}
+body.playing #game-screen.direct-give-up-mode .stats #penalty-count{
+ font:700 12px/13px var(--font-num);color:#E9CB8D;text-shadow:none
+}
+body.playing #game-screen.direct-give-up-mode .stats .direct-give-up,
+body.playing #game-screen.direct-give-up-mode .stats #menu-button{
+ margin:0;align-self:center;justify-self:stretch;height:44px;min-height:44px;
+ background:#234434;border-radius:9px;box-shadow:none;text-shadow:none
+}
+body.playing #game-screen.direct-give-up-mode .stats .direct-give-up{
+ grid-area:1/3/4/4;min-width:0;padding:0 5px;border-color:#9D8175;color:#F0C7B6;font-size:12px
+}
+body.playing #game-screen.direct-give-up-mode .stats .direct-give-up:active{background:#4C4037}
+body.playing #game-screen.direct-give-up-mode .stats #menu-button{
+ grid-area:1/4/4/5;border-color:#819C87
+}
+@media(max-width:360px){
+ body.playing #game-screen.direct-give-up-mode .stats{
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 72px 44px;column-gap:6px;padding-inline:9px
+ }
+ body.playing #game-screen.direct-give-up-mode .stats #score-timer,
+ body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value #placed-count{font-size:25px}
+ body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value{gap:1px;font-size:10px}
+ body.playing #game-screen.direct-give-up-mode .stats .hud-progress-value #total-count{font-size:12px}
+ body.playing #game-screen.direct-give-up-mode .stats .direct-give-up{font-size:11px}
+}
+
+/* One pill-shaped segment for each horse. Preserve the four-pixel progress
+   height; the small gaps are the only added visual separation. */
+body.playing #game-screen #game-progress{
+ flex:0 0 4px;height:4px;margin:0;padding:0 2px;border-radius:0;
+ background:#19372A;overflow:hidden;
+}
+body.playing #game-screen .progress-segments{display:flex;gap:3px;height:100%;width:100%}
+body.playing #game-screen .progress-segment{
+ flex:1 1 0;min-width:0;height:100%;border-radius:999px;
+ background:#405849;transition:background-color .2s ease;
+}
+body.playing #game-screen .progress-segment.filled{background:#DCC58A}
+body.playing #game-screen.clear-celebrating .progress-segment.filled{background:#F3C960}
+body.playing #game-screen .stats #menu-button{
+ display:grid;place-items:center;padding:0;line-height:1
+}
+.menu-glyph{display:block;flex:none;width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){body.playing #game-screen .progress-segment{transition:none}}
+
+/* The bubble body and pointer always share the same computed background. */
+body.playing #game-screen #hint-button.card-hint-button::after{background:inherit}
+/* One consistent menu layout on the home and play screens. */
+dialog#modal.menu-sheet:has(.unified-menu){padding:6px 20px 8px}
+dialog#modal.menu-sheet:has(.unified-menu) #modal-content{padding:0}
+.menu-sheet .unified-menu{padding:4px 0 0}
+.menu-sheet .unified-menu .menu-list .menu-row{min-height:52px;padding:10px 4px;gap:3px;font-size:16px}
+.menu-sheet .unified-menu .menu-list .menu-answer{min-height:70px;padding:12px 14px;font-size:18px}
+.menu-sheet .unified-menu .menu-list{display:flex;flex-direction:column;gap:0}
+.menu-sheet .unified-menu .menu-list .menu-row{width:100%;align-items:flex-start;justify-content:center;text-align:left}
+.menu-sheet .unified-menu .menu-list .menu-row:last-child{border-bottom:0}
+.menu-sheet .home-info-menu .menu-list .menu-row{min-height:48px;font:600 15px/1.35 var(--font-ui);color:#17301F}
+.menu-sheet .game-menu .menu-list [data-action="help"]{min-height:48px;color:#52695A;font:600 14px/1.35 var(--font-ui)}
+dialog#modal.menu-sheet:has(.unified-menu) #modal-close{
+ border-top:1px solid #D3DDD0;border-radius:0;color:#17301F;
+ min-height:48px;font:700 14px/1 var(--font-ui);
+}
+
+/* Share-only additions: keep the current result hierarchy and the main UI unchanged. */
+.result-sheet .result-share{margin:8px 0 2px}
+.result-sheet .result-share .sheet-btn{width:100%;min-height:44px}
+dialog.share-confirm-dialog{position:fixed;inset:0;margin:auto;width:min(92vw,380px);max-height:calc(100dvh - 24px);padding:16px;border:1px solid #D3DDD0;border-radius:16px;background:#F6F8F9;color:#17301F;box-shadow:0 16px 48px #12251a55;overflow-y:auto;overscroll-behavior:contain;font-family:var(--font-ui)}
+dialog.share-confirm-dialog::backdrop{background:#04140a99;backdrop-filter:none}
+.share-confirm-content{display:grid;gap:10px;text-align:center;min-width:0}
+.share-card-preview{display:grid;gap:8px;margin:0;min-width:0}
+.share-card-preview figcaption{font:700 14px/1.4 var(--font-ui);color:#3F574B}
+.share-card-image{position:relative;width:100%;aspect-ratio:1200 / 630;overflow:hidden;border:1px solid #D3DDD0;border-radius:6px;background:#1d2f27}
+.share-card-image img{display:block;width:100%;height:auto}
+.share-card-status{position:absolute;inset:0;display:grid;place-content:center;padding:10px;color:#F6F8F9;background:#1d2f27;font:600 13px/1.5 var(--font-ui)}
+dialog.share-confirm-dialog .share-card-note{margin:0;font:500 12px/1.55 var(--font-ui);color:#52695A;line-break:strict}
+.share-confirm-dialog .sheet-btn{width:100%;min-height:44px}

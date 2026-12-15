@@ -287,3 +287,6 @@ body:not(.playing) .home-resume-button{min-height:44px;padding:7px 12px;border-c
 body:not(.playing) .home-resume-button:disabled{background:transparent;border-color:#536D59;color:#91A498}
 body:not(.playing) .home-ranking-button{min-height:44px;padding:7px 4px}
 body:not(.playing) .home-play-actions{gap:8px;margin-bottom:12px}
+
+/* Center a geometric icon rather than a font glyph whose baseline varies by OS. */
+body:not(.playing) .home-menu-button{display:grid;place-items:center;padding:0;line-height:1}

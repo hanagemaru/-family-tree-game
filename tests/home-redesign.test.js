@@ -87,3 +87,19 @@ test('home menu keeps site return link and attribution, help remains available',
 test('start and resume are always present, no prior result or difficulty heading',async t=>{const app=await loadApp();t.after(()=>app.restore());for(const level of ['easy','normal','hard']){app.$('stage-list').querySelector('[data-random-level="'+level+'"]').click();assert.equal(app.$('stage-list').querySelector('[data-random-start]').disabled,false);assert.equal(app.$('stage-list').querySelector('[data-resume-start]').disabled,true);assert.equal(app.$('stage-list').querySelector('[data-last-result]'),null);assert.equal(app.$('stage-list').querySelector('.home-picker-label'),null);}});
 
 test('in-game menu retains contextual help while home has a direct help action',async t=>{const app=await loadApp();t.after(()=>app.restore());app.$('stage-list').querySelector('[data-random-start]').click();app.$('menu-button').click();assert.ok(app.$('modal-content').querySelector('[data-action="help"]'));});
+
+test('help explains the current goal, placement, controls and scoring in both menu variants',async t=>{
+ for(const giveup of ['menu','direct']){
+  const app=await loadApp(undefined,{giveup});
+  try{
+   app.$('stage-list').querySelector('[data-home-help]').click();
+   const content=app.$('modal-content'),copy=content.textContent;
+   for(const expected of ['12頭','最短タイム','父・母／産駒／きょうだい','ドラッグ','全体','ヒント＋10秒','ミス＋15秒','記録対象外',giveup==='direct'?'ギブアップ':'答えを見る'])assert.ok(copy.includes(expected),expected);
+   assert.equal(content.querySelectorAll('li').length,2);
+   app.$('modal-close').click();
+   app.$('stage-list').querySelector('[data-random-start]').click();
+   app.$('menu-button').click();app.$('modal-content').querySelector('[data-action="help"]').click();
+   assert.equal(app.$('modal-content').textContent,copy);
+  }finally{app.restore();}
+ }
+});
