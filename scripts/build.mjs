@@ -7,4 +7,5 @@ await cp('data/horse-pedigree.v1.json','dist/data/horse-pedigree.v1.json');
 await cp('data/horse-fame-2026-10.v1.json','dist/data/horse-fame-2026-10.v1.json');
 await cp('data/horse-media.v1.json','dist/data/horse-media.v1.json');
 await cp('data/horse-profiles.v1.json','dist/data/horse-profiles.v1.json');
+for(const name of ['horse-pedigree','horse-fame','horse-media','horse-profiles'])await cp('data/'+name+'.v7.json','dist/data/'+name+'.v7.json');
 console.log('Built static game in dist/');
