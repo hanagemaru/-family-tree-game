@@ -2,10 +2,13 @@
 import pedigree from '../../data/horse-pedigree.v1.json' with {type:'json'};
 import fameSnapshot from '../../data/horse-fame-2026-10.v1.json' with {type:'json'};
 import {HORSE_DIFFICULTIES,prepareHorseFame} from '../horse-fame.js';
-import {CURRENT_HORSE_GENERATOR_VERSION,seededRandom} from '../random-horse-stage.js';
+import {CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION,prepareHorseGraph,seededRandom} from '../random-horse-stage.js';
 import {newGame,place} from '../core.js';
 import {findCorrectPlacement} from '../game-assistance.js';
-import {horseScore,HORSE_SCORE_VERSION} from '../horse-score.js';
+import {horseScore,scoreVersionForStage} from '../horse-score.js';
+import pedigreeV7 from '../../data/horse-pedigree.v7.json' with {type:'json'};
+import fameSnapshotV7 from '../../data/horse-fame.v7.json' with {type:'json'};
+import {prepareHorseFameV7} from '../horse-fame-v7.js';
 
 const named=new Map(pedigree.horses.filter(h=>h.named).map(h=>[h.id,h]));
 const children=new Map;
@@ -15,26 +18,30 @@ for(const h of named.values())for(const id of [h.sire,h.dam].filter(Boolean)){
 }
 const fame=prepareHorseFame(pedigree,fameSnapshot,{named,children});
 const rankLimit=Math.ceil(fame.byId.size*.10);
+const graphV7=prepareHorseGraph(pedigreeV7),fameV7=prepareHorseFameV7(pedigreeV7,fameSnapshotV7,graphV7);
 const allowedRelation=new Set(['parent','child','sibling']);
 const validSeed=seed=>typeof seed==='string'&&seed.length>0&&seed.length<=100&&/^[a-zA-Z0-9_-]+$/.test(seed);
 const error=reason=>({valid:false,reason});
 
 export function verifyHorseStage({stageId,seed,difficulty,horseIds,generatorVersion}={}){
- if(!HORSE_DIFFICULTIES[difficulty]||generatorVersion!==CURRENT_HORSE_GENERATOR_VERSION||
+ const isV7=generatorVersion===V7_HORSE_GENERATOR_VERSION;
+ if(!HORSE_DIFFICULTIES[difficulty]||![CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION].includes(generatorVersion)||
   !validSeed(seed)||!Array.isArray(horseIds)||horseIds.length!==12||
   new Set(horseIds).size!==12)return error('invalid_stage_descriptor');
- const expected='horse-generated:'+pedigree.version+':'+CURRENT_HORSE_GENERATOR_VERSION+':'+fameSnapshot.period.through+':'+difficulty+':'+seed;
+ const snapshot=isV7?pedigreeV7:pedigree,scoreData=isV7?fameSnapshotV7:fameSnapshot;
+ const stageHorses=isV7?graphV7.named:named;
+ const expected='horse-generated:'+snapshot.version+':'+generatorVersion+':'+scoreData.period.through+':'+difficulty+':'+seed;
  if(stageId!==expected)return error('stage_id_mismatch');
  const selected=new Set(horseIds),names=new Set;
  for(const id of selected){
-  const h=named.get(id);
-  if(!h||names.has(h.name)||(difficulty==='easy'&&fame.byId.get(id).rank>rankLimit))return error('ineligible_horse');
+  const h=stageHorses.get(id);
+  if(!h||names.has(h.name)||(difficulty==='easy'&&(isV7?fameV7.byId.get(id).tier==='low':fame.byId.get(id).rank>rankLimit)))return error('ineligible_horse');
   names.add(h.name);
  }
  // All twelve horses must be connected by direct known parent-child edges.
  const adjacent=new Map(horseIds.map(id=>[id,[]]));
  let parentEdges=0;
- for(const id of selected){const h=named.get(id);
+ for(const id of selected){const h=stageHorses.get(id);
   for(const parent of [h.sire,h.dam])if(parent&&selected.has(parent)){
    parentEdges++;
    adjacent.get(id).push({id:parent,step:-1});
@@ -55,13 +62,13 @@ export function verifyHorseStage({stageId,seed,difficulty,horseIds,generatorVers
  const values=[...generations.values()],spread=Math.max(...values)-Math.min(...values)+1;
  if(spread<3||spread>4)return error('too_many_generations');
  for(let i=0;i<horseIds.length;i++)for(let j=i+1;j<horseIds.length;j++){
-  const a=named.get(horseIds[i]),b=named.get(horseIds[j]);
+  const a=stageHorses.get(horseIds[i]),b=stageHorses.get(horseIds[j]);
   const shared=[a.sire,a.dam].filter(p=>p&&[b.sire,b.dam].includes(p));
   if(shared.length&&!shared.some(p=>selected.has(p)))return error('unresolved_sibling');
  }
  const minimum=Math.min(...values);
  const stage={id:stageId,anchor:horseIds[0],people:horseIds.map(id=>{
-  const h=named.get(id);
+  const h=stageHorses.get(id);
   return {id,name:h.name,parents:[h.sire,h.dam].filter(Boolean),spouses:[],generation:generations.get(id)-minimum};
  })};
  return {valid:true,stage,spread,parentEdges};
@@ -94,6 +101,6 @@ export function verifyHorseActions(stage,seed,actions,elapsedMs,claimedMs){
  if(!state.complete||state.placed.length!==12)return error('incomplete');
  state.elapsed=elapsedMs;
  const score=horseScore(state);
- if(score.version!==HORSE_SCORE_VERSION||score.totalMs!==claimedMs)return error('score_mismatch');
+ if(score.version!==scoreVersionForStage(stage)||score.totalMs!==claimedMs)return error('score_mismatch');
  return {valid:true,score,placed:state.placed};
 }

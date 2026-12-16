@@ -1,5 +1,7 @@
 /** All ranked runs use the same simple time-plus-penalty contract. */
 export const HORSE_SCORE_VERSION='horse-score-v2-v6-12x4';
+export const HORSE_SCORE_VERSION_V7='horse-score-v3-v7-12x4';
+export const scoreVersionForStage=stage=>stage?.id?.includes(':horse-stage-v7:')?HORSE_SCORE_VERSION_V7:HORSE_SCORE_VERSION;
 export const HORSE_SCORE_PENALTIES=Object.freeze({hint:10_000,mistake:15_000,auto:45_000});
 
 export function horseScore(state){
@@ -11,7 +13,7 @@ export function horseScore(state){
  const hintMs=hints*HORSE_SCORE_PENALTIES.hint;
  const mistakeMs=errors*HORSE_SCORE_PENALTIES.mistake;
  const autoMs=autoCount*HORSE_SCORE_PENALTIES.auto;
- return {version:HORSE_SCORE_VERSION,timeMs,hints,autoCount,errors,hintMs,mistakeMs,autoMs,
+ return {version:scoreVersionForStage(state.stage),timeMs,hints,autoCount,errors,hintMs,mistakeMs,autoMs,
   penaltyMs:hintMs+mistakeMs+autoMs,totalMs:timeMs+hintMs+mistakeMs+autoMs};
 }
 export function useHorseHint(state,cardId){
@@ -21,5 +23,5 @@ export function useHorseHint(state,cardId){
  return true;
 }
 export function rankedHorseStage(stage){
- return (stage?.id?.includes(':horse-stage-v5:')||stage?.id?.includes(':horse-stage-v6:'))&&stage.people?.length===12;
+ return (stage?.id?.includes(':horse-stage-v5:')||stage?.id?.includes(':horse-stage-v6:')||stage?.id?.includes(':horse-stage-v7:'))&&stage.people?.length===12;
 }

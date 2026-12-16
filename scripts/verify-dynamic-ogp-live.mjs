@@ -27,8 +27,8 @@ try{
  await page.evaluate(async()=>{
   const {restoreRandomHorseSession}=await import('./src/random-horse-session.js');
   const {findPlayablePlacement}=await import('./src/game-assistance.js');
-  const [pedigree,fameSnapshot]=await Promise.all([fetch('./data/horse-pedigree.v1.json').then(r=>r.json()),fetch('./data/horse-fame-2026-10.v1.json').then(r=>r.json())]);
-  const store=()=>JSON.parse(localStorage.getItem('family-tree-game:v1'));const d=store().randomHorseByDifficulty.normal,stage=restoreRandomHorseSession(pedigree,d,{fameSnapshot}).stage;
+  const [pedigree,fameSnapshot]=await Promise.all([fetch('./data/horse-pedigree.v7.json').then(r=>r.json()),fetch('./data/horse-fame.v7.json').then(r=>r.json())]);
+  const store=()=>JSON.parse(localStorage.getItem('family-tree-game:v1'));const d=store().randomHorseByDifficulty.normal;if(d.generatorVersion!=='horse-stage-v7'||pedigree.horses.filter(h=>h.named).length!==1822)throw Error('v7 release missing');const stage=restoreRandomHorseSession(pedigree,d,{fameSnapshot}).stage;
   for(let i=0;i<12;i++){const s=store().sessions[d.stageId];if(s.complete)break;const m=findPlayablePlacement({...s,stage});if(!m)throw Error('no legal placement');document.querySelector('[data-card="'+m.cardId+'"]').click();document.querySelector('[data-node="'+m.anchorId+'"]').click();document.querySelector('[data-place-relation="'+m.relation+'"]').click();}
   if(!store().sessions[d.stageId].complete)throw Error('not complete');
  });

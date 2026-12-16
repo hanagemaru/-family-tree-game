@@ -12,6 +12,8 @@ export const FAME_HORSE_GENERATOR_VERSION='horse-stage-v3';
 export const EASIER_HORSE_GENERATOR_VERSION='horse-stage-v4';
 export const PREVIOUS_HORSE_GENERATOR_VERSION='horse-stage-v5';
 export const CURRENT_HORSE_GENERATOR_VERSION='horse-stage-v6';
+export const V7_HORSE_GENERATOR_VERSION='horse-stage-v7';
+import {prepareHorseFameV7,v7Theme,v7Metrics,v7Weight} from './horse-fame-v7.js';
 const graphCache=new WeakMap();
 const byId=stage=>new Map(stage.people.map(p=>[p.id,p]));
 
@@ -57,7 +59,7 @@ function relativeGeneration(candidate,anchor){
  if(c.some(id=>a.includes(id)))return 0;
  return null;
 }
-function attemptGraph(graph,anchorId,random,count,{strongOnly=false,fame=null,difficulty='normal',easierEasy=false,allowedIds=null,maxGenerations=13,targets=HORSE_DIFFICULTIES}={}){
+function attemptGraph(graph,anchorId,random,count,{strongOnly=false,fame=null,difficulty='normal',easierEasy=false,allowedIds=null,maxGenerations=13,targets=HORSE_DIFFICULTIES,v7=false,theme=null}={}){
  const selected=[anchorId],selectedSet=new Set(selected),gens=new Map([[anchorId,0]]),names=new Set([graph.named.get(anchorId).name]);
  for(let step=1;step<count;step++){
   const frontier=new Set();for(const id of selected)for(const candidate of (strongOnly?graph.directLinks:graph.links).get(id))if(!selectedSet.has(candidate)&&(!allowedIds||allowedIds.has(candidate)))frontier.add(candidate);
@@ -87,7 +89,8 @@ function attemptGraph(graph,anchorId,random,count,{strongOnly=false,fame=null,di
    const newLevel=![...gens.values()].includes(generation);
    // Soft weights: favor new depth, explicit parent-child edges, and forks without fixed ratios.
    let weight=Math.max(.08,1+(newLevel?2.4:0)+(parentConnection?2.6:0)+(hasChildren?2.4:0)+Math.min(degree,3)*.6+(spread>=3&&spread<=5?.9:0)-Math.max(0,parentSiblings-2)*1.8-(spread>5?3:0));
-   if(easierEasy){
+   if(v7){weight*=v7Weight(id,selected,fame,difficulty,theme);}
+   else if(easierEasy){
     const rank=fame.byId.get(id).rank,iconicLimit=Math.ceil(fame.byId.size*EASY_V4_ICONIC_SHARE);
     weight*=rank<=iconicLimit?5:rank<=Math.ceil(fame.byId.size*.11)?2.6:.7;
    }else if(fame){
@@ -153,12 +156,12 @@ function toStage(snapshot,graph,selection,seed,version,difficulty='normal',fame=
   const summary=sireName?`父は${sireName}。`:damName?`母は${damName}。`:'父母の馬名は未取得です。';
   const detail=`父：${h.sire?sireName||'馬名未取得':'未収録'}／母：${damName||'未収録'}`;
   const source=extra?{label:`${extra.provider==='JRA'?'JRA（公式馬名表記）':'Wikipedia（母馬名）'}: ${h.name}`,url:extra.source}:{label:`Wikidata: ${h.name}`,url:h.source};
-  return {id,name:h.name,short:h.name,birthYear:Number.isInteger(h.birthYear)?h.birthYear:null,sex:horseSex(id,snapshot),generation:gens.get(id)-minimum,parents,spouses:[],
+  return {id,name:h.name,short:h.name,birthYear:Number.isInteger(h.birthYear)?h.birthYear:null,sex:version===V7_HORSE_GENERATOR_VERSION?(h.sex||horseSex(id,snapshot)):horseSex(id,snapshot),generation:gens.get(id)-minimum,parents,spouses:[],
    clues:[summary,detail],
    source};
  });
- const stage={id:`horse-generated:${snapshot.version}:${version}:${[FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version)?fame.period.through+':'+difficulty+':' : ''}${String(seed)}`,title:[FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version)?`競走馬の血統（${HORSE_DIFFICULTIES[difficulty].label}）`:'競走馬の血統（自動生成）',category:'競走馬',tag:'父母・産駒・きょうだい',symbol:'馬',anchor:selected[0],people,
-  summary:`父・母と産駒の関係をたどる${people.length}枚。`,description:'登録済みの親子関係からシード固定で抽出。',
+ const stage={id:`horse-generated:${snapshot.version}:${version}:${[FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION].includes(version)?fame.period.through+':'+difficulty+':' : ''}${String(seed)}`,title:[FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION].includes(version)?`競走馬の血統（${HORSE_DIFFICULTIES[difficulty].label}）`:'競走馬の血統（自動生成）',category:'競走馬',tag:'父母・産駒・きょうだい',symbol:'馬',anchor:selected[0],people,
+  summary:`父・母と産駒の関係をたどる${people.length}枚。`,description:version===V7_HORSE_GENERATOR_VERSION?'重賞勝ち馬・血統資料と知名度をもとにシード固定で抽出。':'登録済みの親子関係からシード固定で抽出。',
   scope:'Wikidataの親子IDを元に生成。日本語Wikipediaの記事と馬IDを照合して母馬名を補完しました。未収録は血統不明を意味しません。',sources:[{label:'Wikidata（CC0）',url:'https://www.wikidata.org/'},{label:'日本語Wikipedia（CC BY-SA 4.0・著者履歴は記事リンク先）',url:'https://ja.wikipedia.org/wiki/Wikipedia:%E8%91%97%E4%BD%9C%E6%A8%A9'},{label:'JRA（登録馬名の表記照合のみ）',url:'https://www.jra.go.jp/gallery/dendo/horse23/index.html'}]};
  return stage;
 }
@@ -189,21 +192,22 @@ export function replayHorseStage(stage,seed){
 /** Return {stage,metrics,diagnostics}, or throw with stable reason after bounded retries. */
 export function generateRandomHorseStage(snapshot,{seed=1,count=null,attempts=48,version=HORSE_GENERATOR_VERSION,
   fameSnapshot=null,difficulty='normal'}={}){
- if(![HORSE_GENERATOR_VERSION,LEGACY_HORSE_GENERATOR_VERSION,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version))throw Error('Unsupported generator version');
+ if(![HORSE_GENERATOR_VERSION,LEGACY_HORSE_GENERATOR_VERSION,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION].includes(version))throw Error('Unsupported generator version');
  if(version===EASIER_HORSE_GENERATOR_VERSION&&difficulty!=='easy')throw Error('v4 supports only beginner difficulty');
- if([FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version)&&!HORSE_DIFFICULTIES[difficulty])throw Error('Invalid horse difficulty');
- const v6=version===CURRENT_HORSE_GENERATOR_VERSION;
- const modern=[PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version);
+ if([FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION].includes(version)&&!HORSE_DIFFICULTIES[difficulty])throw Error('Invalid horse difficulty');
+ const v6=version===CURRENT_HORSE_GENERATOR_VERSION,v7=version===V7_HORSE_GENERATOR_VERSION;
+ const modern=[PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION].includes(version);
  count ??= modern?12:18;
  const maxGenerations=modern?4:13;
  const strongOnly=version!==LEGACY_HORSE_GENERATOR_VERSION;
  if(!Number.isInteger(count)||count<2||count>64)throw Error('Invalid card count');
  if(!Number.isInteger(attempts)||attempts<1||attempts>200)throw Error('Invalid candidate count');
- const graph=prepareHorseGraph(snapshot),easierEasy=version===EASIER_HORSE_GENERATOR_VERSION||(modern&&difficulty==='easy');
+ const graph=prepareHorseGraph(snapshot),easierEasy=!v7&&(version===EASIER_HORSE_GENERATOR_VERSION||(modern&&difficulty==='easy'));
  const targets=v6?HORSE_V6_DIFFICULTIES:HORSE_DIFFICULTIES;
- const fame=[FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version)?prepareHorseFame(snapshot,fameSnapshot,graph):null;
- const allowedIds=easierEasy?new Set([...fame.byId.values()].filter(row=>row.rank<=Math.ceil(fame.byId.size*(v6?EASY_V6_POOL_SHARE:EASY_V4_POOL_SHARE))).map(row=>row.id)):null;
+ const fame=v7?prepareHorseFameV7(snapshot,fameSnapshot,graph):[FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION].includes(version)?prepareHorseFame(snapshot,fameSnapshot,graph):null;
+ const allowedIds=v7&&difficulty==='easy'?new Set([...fame.byId.values()].filter(x=>x.tier!=='low').map(x=>x.id)):easierEasy?new Set([...fame.byId.values()].filter(row=>row.rank<=Math.ceil(fame.byId.size*(v6?EASY_V6_POOL_SHARE:EASY_V4_POOL_SHARE))).map(row=>row.id)):null;
  const random=seededRandom(`${version}:${snapshot.version}:${fame?difficulty+':':''}${seed}`);
+ const theme=v7?v7Theme(random):null;
  const eligible=[...graph.named.keys()].filter(id=>(!allowedIds||allowedIds.has(id))&&graph.sizes.get(graph.components.get(id))>=count&&graph.links.get(id).size>0);
  if(!eligible.length)throw Error('insufficient_connected_named_records');
  const rootChoices=graph.roots.filter(x=>graph.named.has(x.id)&&graph.sizes.get(x.component)>=count);
@@ -211,11 +215,16 @@ export function generateRandomHorseStage(snapshot,{seed=1,count=null,attempts=48
  const reject=reason=>{rejections[reason]=(rejections[reason]||0)+1;};
  for(let i=0;i<attempts;i++){
   // Balanced root sampling when enough named connected records exist; others are sampled too.
-  const useRoot=rootChoices.length>0&&i%4!==3;
+  const useRoot=!v7&&rootChoices.length>0&&i%4!==3;
   const root=useRoot?rootChoices[Math.floor(random()*rootChoices.length)]:null;
   const pool=root?eligible.filter(id=>graph.components.get(id)===root.component):eligible;
   let anchorPool=pool;
-  if(easierEasy){
+  if(v7){
+   const matches=pool.filter(id=>{const h=fame.byId.get(id);return (difficulty==='easy'?h.tier==='high':difficulty==='normal'?h.tier!=='low':true)&&(theme==='recent'?h.recent:theme==='classic'?h.birthYear<2000:true);});
+   const recentStars=matches.filter(id=>{const h=fame.byId.get(id);return h.recentWinner&&h.latest;});
+   if(theme==='recent'&&difficulty!=='hard'&&recentStars.length&&i%4!==3)anchorPool=recentStars;
+   else if(matches.length&&i%8!==7)anchorPool=matches;
+  }else if(easierEasy){
    const familiarAnchors=pool.filter(id=>fame.byId.get(id).rank<=Math.ceil(fame.byId.size*EASY_V4_ICONIC_SHARE));
    if(familiarAnchors.length)anchorPool=familiarAnchors;
   }else if(fame){
@@ -224,7 +233,7 @@ export function generateRandomHorseStage(snapshot,{seed=1,count=null,attempts=48
    if(matches.length&&random()<.8)anchorPool=matches;
   }
   const anchor=anchorPool[Math.floor(random()*anchorPool.length)];
-  const candidate=attemptGraph(graph,anchor,random,count,{strongOnly,fame,difficulty,easierEasy,allowedIds,maxGenerations,targets});
+  const candidate=attemptGraph(graph,anchor,random,count,{strongOnly,fame,difficulty,easierEasy,allowedIds,maxGenerations,targets,v7,theme});
   if(!candidate.selected){reject(candidate.reason);continue;}
   const metrics=analyzeSelection(graph,candidate.selected,candidate.gens);
   if(strongOnly){
@@ -237,7 +246,7 @@ export function generateRandomHorseStage(snapshot,{seed=1,count=null,attempts=48
    if(metrics.parentEdges<count-1){reject('not_fully_connected_by_parent_child');continue;}
    if(modern&&(metrics.generations<3||metrics.generations>4)){reject('out_of_generation_range');continue;}
   }
-  const familiarity=easierEasy?assessEasyV4Selection(graph,candidate.selected,fame):fame?assessHorseDifficulty(graph,candidate.selected,fame,difficulty,targets):null;
+  const familiarity=v7?v7Metrics(graph,candidate.selected,fame,difficulty,theme):easierEasy?assessEasyV4Selection(graph,candidate.selected,fame):fame?assessHorseDifficulty(graph,candidate.selected,fame,difficulty,targets):null;
   candidates.push({candidate,metrics:{...metrics,...(familiarity||{})},
    rank:metrics.quality+(familiarity?familiarity.difficultyFit*2:0)});
  }

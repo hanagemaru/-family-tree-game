@@ -24,7 +24,7 @@ export function createRankedRun(identity,descriptor){return api('runs',{method:'
  stageId:descriptor.stageId,seed:descriptor.seed,difficulty:descriptor.difficulty,
  horseIds:descriptor.cardIds,generatorVersion:descriptor.generatorVersion
 }});}
-export function loadRankings(difficulty,identity){return api('rankings?difficulty='+encodeURIComponent(difficulty)+'&limit=10',{identity});}
+export function loadRankings(difficulty,identity,scoreVersion){return api('rankings?difficulty='+encodeURIComponent(difficulty)+'&limit=10'+(scoreVersion?'&scoreVersion='+encodeURIComponent(scoreVersion):''),{identity});}
 export function submitRankedScore(identity,run,descriptor,state,score,displayName,submissionId=crypto.randomUUID()){
  return api('records',{method:'POST',identity,body:{
   submissionId,displayName,runTicket:run.ticket,

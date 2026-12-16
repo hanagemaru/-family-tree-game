@@ -7,11 +7,12 @@ import {horseCoatTone} from './horse-coat.js';
 import {layoutFamily,buildDiagram,diagramSvg} from './diagram.js';
 import {placementLabels} from './placement-preview.js';
 import {dragHotspot,screenNodes,pickDropCard,exactDropTarget,ambiguousNearbyDrop} from './interaction.js';
-import {createRandomSeed,generateRandomHorseSession,restoreRandomHorseSession} from './random-horse-session.js';
-import {seededRandom,prepareHorseGraph,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION} from './random-horse-stage.js';
+import {createRandomSeed,generateRandomHorseSession,generateUniqueRandomHorseSession,horseCombinationKey,restoreRandomHorseSession} from './random-horse-session.js';
+import {seededRandom,prepareHorseGraph,FAME_HORSE_GENERATOR_VERSION,EASIER_HORSE_GENERATOR_VERSION,PREVIOUS_HORSE_GENERATOR_VERSION,CURRENT_HORSE_GENERATOR_VERSION as V6_HORSE_GENERATOR_VERSION,V7_HORSE_GENERATOR_VERSION} from './random-horse-stage.js';
+import {prepareHorseFameV7} from './horse-fame-v7.js';
 import {HORSE_DIFFICULTIES,prepareHorseFame} from './horse-fame.js';
 import {horsePlacementHint,completedAnswer} from './game-assistance.js';
-import {horseScore,useHorseHint,rankedHorseStage} from './horse-score.js';
+import {horseScore,useHorseHint,rankedHorseStage,HORSE_SCORE_VERSION,HORSE_SCORE_VERSION_V7} from './horse-score.js';
 import {horseProfileHtml,horseProfileSources} from './horse-profile.js';
 import {pinchCamera} from './pinch-camera.js';
 import {createTracker} from './gameplay-analytics.js';
@@ -20,15 +21,18 @@ const analytics=createTracker();analytics.visit();
 const $=id=>document.getElementById(id);
 const previewHost=['horse-pedigree-native-ui-preview.jibunnha.workers.dev','localhost','127.0.0.1'].includes(globalThis.location?.hostname);
 const productionHost=globalThis.location?.hostname==='hanage.app';
+const v7Release=(productionHost&&globalThis.location?.pathname?.startsWith('/games/horse-pedigree/play/'))||(['localhost','127.0.0.1'].includes(globalThis.location?.hostname)&&new URLSearchParams(globalThis.location?.search||'').get('v7')==='1');
+const CURRENT_HORSE_GENERATOR_VERSION=v7Release?V7_HORSE_GENERATOR_VERSION:V6_HORSE_GENERATOR_VERSION;
+const bestVersion=v7Release?'v7:':'v6:';
 const directGiveUp=productionHost||shareEnabled(globalThis.location)||(previewHost&&new URLSearchParams(globalThis.location?.search||'').get('giveup')==='direct');
-const storageKey=previewHost&&directGiveUp?'family-tree-game:preview-giveup-direct:v1':'family-tree-game:v1';
+const storageKey=v7Release&&!productionHost?'family-tree-game:preview-v7:v1':previewHost&&directGiveUp?'family-tree-game:preview-giveup-direct:v1':'family-tree-game:v1';
 if(directGiveUp)$('game-screen').classList.add('direct-give-up-mode');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let records={sessions:{},best:{}};
-try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed&&typeof parsed==='object')records={sessions:parsed.sessions||{},best:parsed.best||{},randomHorse:parsed.randomHorse||null,randomHorseByDifficulty:parsed.randomHorseByDifficulty||{},randomDifficulty:parsed.randomDifficulty||'normal',randomHorseLegacyEasy:parsed.randomHorseLegacyEasy||null,randomHorseLegacyByDifficulty:parsed.randomHorseLegacyByDifficulty||{},randomHorseLegacyV5ByDifficulty:parsed.randomHorseLegacyV5ByDifficulty||{},rankedRunTickets:parsed.rankedRunTickets||{},submitted:parsed.submitted||{}};}catch{}
+try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed&&typeof parsed==='object')records={sessions:parsed.sessions||{},best:parsed.best||{},randomHorse:parsed.randomHorse||null,randomHorseByDifficulty:parsed.randomHorseByDifficulty||{},randomDifficulty:parsed.randomDifficulty||'normal',randomHorseLegacyEasy:parsed.randomHorseLegacyEasy||null,randomHorseLegacyByDifficulty:parsed.randomHorseLegacyByDifficulty||{},randomHorseLegacyV5ByDifficulty:parsed.randomHorseLegacyV5ByDifficulty||{},randomHorseLegacyV6ByDifficulty:parsed.randomHorseLegacyV6ByDifficulty||{},v7Combinations:parsed.v7Combinations||{},rankedRunTickets:parsed.rankedRunTickets||{},submitted:parsed.submitted||{}};}catch{}
 if(!records.randomHorseLegacyEasy&&records.randomHorseByDifficulty?.easy?.generatorVersion===FAME_HORSE_GENERATOR_VERSION)
  records.randomHorseLegacyEasy=records.randomHorseByDifficulty.easy;
-let horseSnapshot=null,fameSnapshot=null,randomHorse=null,randomHorseError='',randomHorseByDifficulty={},randomHorseLegacyEasy=null,randomHorseLegacyByDifficulty={},randomHorseLegacyV5ByDifficulty={},horsePhotos={},horseProfiles={};
+let horseSnapshot=null,fameSnapshot=null,randomHorse=null,randomHorseError='',randomHorseByDifficulty={},randomHorseLegacyEasy=null,randomHorseLegacyByDifficulty={},randomHorseLegacyV5ByDifficulty={},randomHorseLegacyV6ByDifficulty={},horsePhotos={},horseProfiles={};
 let selectedDifficulty=HORSE_DIFFICULTIES[records.randomDifficulty]?records.randomDifficulty:'normal';
 const onlineRankingEnabled=globalThis.location?.pathname?.startsWith('/games/horse-pedigree/play/')||false;
 if(onlineRankingEnabled){const link=document.querySelector('.hub-back');if(link){link.href='https://hanage.app/games/horse-pedigree/';link.textContent='ゲーム紹介へ戻る';}}
@@ -38,12 +42,12 @@ const board=$('board'),modal=$('modal'),pointers=new Map();
 const person=id=>state.stage.people.find(p=>p.id===id);
 const coatTone=id=>isHorseStage(state.stage)?horseCoatTone(person(id)):'';
 const isCurrentRankedStage=stage=>stage?.id?.includes(':'+CURRENT_HORSE_GENERATOR_VERSION+':')&&stage.people?.length===12;
-const bestKeyForStage=(stage,difficulty)=>isCurrentRankedStage(stage)?'v6:'+difficulty:stage?.id?.includes(':'+PREVIOUS_HORSE_GENERATOR_VERSION+':')?'v5:'+difficulty:stage?.id;
+const bestKeyForStage=(stage,difficulty)=>stage?.id?.includes(':'+V7_HORSE_GENERATOR_VERSION+':')?'v7:'+difficulty:stage?.id?.includes(':'+V6_HORSE_GENERATOR_VERSION+':')?'v6:'+difficulty:stage?.id?.includes(':'+PREVIOUS_HORSE_GENERATOR_VERSION+':')?'v5:'+difficulty:stage?.id;
 const sexTone=id=>{if(!isHorseStage(state.stage))return '';const p=person(id);return horseSexTone(p.sex||horseSex(id));};
 const isHorseStage=stage=>stage?.id==='thoroughbred'||stage?.category==='競走馬'||stage?.category==='競走馬の血統';
 const isRandomHorseStage=stage=>stage?.id?.startsWith('horse-generated:');
 const hintCount=()=>Object.values(state.hints).filter(n=>n>=1).length;
-const randomDescriptorForStage=stage=>[records.randomHorse,records.randomHorseLegacyEasy,...Object.values(records.randomHorseLegacyByDifficulty||{}),...Object.values(records.randomHorseLegacyV5ByDifficulty||{}),...Object.values(records.randomHorseByDifficulty||{})].find(record=>record?.stageId===stage?.id);
+const randomDescriptorForStage=stage=>[records.randomHorse,records.randomHorseLegacyEasy,...Object.values(records.randomHorseLegacyByDifficulty||{}),...Object.values(records.randomHorseLegacyV5ByDifficulty||{}),...Object.values(records.randomHorseLegacyV6ByDifficulty||{}),...Object.values(records.randomHorseByDifficulty||{})].find(record=>record?.stageId===stage?.id);
 const newStageGame=stage=>isRandomHorseStage(stage)?newGame(stage,seededRandom(`deck:${randomDescriptorForStage(stage)?.seed||''}`)):newGame(stage);
 let storageWarned=false;
 function persist(){try{if(state)records.sessions[state.stage.id]=pack(state);localStorage.setItem(storageKey,JSON.stringify(records));}catch{if(!storageWarned&&state){storageWarned=true;say('このブラウザでは進行を保存できません。',true);}}}
@@ -55,7 +59,7 @@ function randomStageCard(){
  const current=generated?.descriptor.generatorVersion===CURRENT_HORSE_GENERATOR_VERSION;
  const saved=current&&generated&&savedGame(generated.stage);
  const resume=!!(saved&&!saved.complete);
- const best=records.best['v6:'+selectedDifficulty];
+ const best=records.best[bestVersion+selectedDifficulty];
  const ready=!!horseSnapshot&&!!fameSnapshot;
  const mode=HORSE_DIFFICULTIES[selectedDifficulty];
  const choices=Object.entries(HORSE_DIFFICULTIES).map(([key,detail])=>
@@ -74,7 +78,12 @@ function randomStageCard(){
   '<button type="button" class="text-button legacy-resume" data-old-v5-start>変更前の12頭問題を再開（'+previousSave.placed.length+' / 12）</button>':'';
  const oldEasyResume=oldEasySaved&&!oldEasySaved.complete?
   '<button type="button" class="text-button legacy-resume" data-old-easy-start>変更前の初級を再開（'+oldEasySaved.placed.length+' / 18）</button>':'';
- const legacyActions=previousResume+oldResume+legacyResume+oldEasyResume;
+ const previousV6=randomHorseLegacyV6ByDifficulty[selectedDifficulty]||(generated?.descriptor.generatorVersion===V6_HORSE_GENERATOR_VERSION&&v7Release?generated:null);
+ const v6Saved=previousV6&&savedGame(previousV6.stage);
+ const v6Resume=v7Release&&v6Saved&&!v6Saved.complete?'<button type="button" class="text-button legacy-resume" data-old-v6-start>v6の問題を再開（'+v6Saved.placed.length+' / 12）</button>':'';
+ const oldBest=v7Release&&records.best['v6:'+selectedDifficulty];
+ const v6Best=oldBest?'<p class="sheet-note">v6 自己ベスト '+formatTime(oldBest.totalMs??oldBest.elapsed)+'</p>':'';
+ const legacyActions=v6Resume+v6Best+previousResume+oldResume+legacyResume+oldEasyResume;
  const bestText=best?formatTime(best.totalMs??best.elapsed):'--:--';
  return [
   '<div class="home-start-panel">',
@@ -120,13 +129,14 @@ $('help-button').addEventListener('click',help);
 // Home owns information and policy links; play owns gameplay actions.
 $('home-menu-button').addEventListener('click',()=>openDialog('<h2 class="visually-hidden">メニュー</h2><div class="unified-menu home-info-menu"><div class="menu-list"><a class="menu-row" href="https://hanage.app/games/horse-pedigree/">ゲーム紹介</a><button type="button" class="menu-row" data-action="sources">題材・出典</button><a class="menu-row" href="https://hanage.app/privacy/" target="_blank" rel="noopener noreferrer">プライバシー</a><a class="menu-row" href="https://hanage.app/terms/" target="_blank" rel="noopener noreferrer">利用規約</a></div></div>','閉じる','menu-sheet'));
 function showSources(){
- const savedStages=[randomHorseByDifficulty[selectedDifficulty],...Object.values(randomHorseByDifficulty),randomHorse,randomHorseLegacyEasy,...Object.values(randomHorseLegacyByDifficulty),...Object.values(randomHorseLegacyV5ByDifficulty)].filter(Boolean).map(g=>g.stage).filter(Boolean);
+ const savedStages=[randomHorseByDifficulty[selectedDifficulty],...Object.values(randomHorseByDifficulty),randomHorse,randomHorseLegacyEasy,...Object.values(randomHorseLegacyByDifficulty),...Object.values(randomHorseLegacyV5ByDifficulty),...Object.values(randomHorseLegacyV6ByDifficulty)].filter(Boolean).map(g=>g.stage).filter(Boolean);
  const list=state?[state.stage]:[...new Map(savedStages.map(stage=>[stage.id,stage])).values()];
  const stagesHtml=list.map(stage=>{
   // Horse sources are public by publisher here; specific citations for unrevealed
   // cards must never be included in stage-level references.
   const references=isHorseStage(stage)?[
-   {label:'JRA（競走馬情報）',url:'https://www.jra.go.jp/'},
+   {label:'JRA（競走馬情報・公式競走成績）',url:'https://www.jra.go.jp/'},
+   {label:'NAR（地方競馬公式競走成績）',url:'https://www.keiba.go.jp/'},
    {label:'JBISサーチ（競走成績）',url:'https://www.jbis.or.jp/'},
    {label:'Wikidata',url:'https://www.wikidata.org/'},
    {label:'Wikipedia',url:'https://ja.wikipedia.org/'}
@@ -174,6 +184,7 @@ $('stage-list').addEventListener('click',e=>{
  if(e.target.closest('[data-legacy-random-start]')&&randomHorse){start(randomHorse.stage);return;}
  if(e.target.closest('[data-old-easy-start]')&&randomHorseLegacyEasy){start(randomHorseLegacyEasy.stage);return;}
  if(e.target.closest('[data-old-stage-start]')&&randomHorseLegacyByDifficulty[selectedDifficulty]){start(randomHorseLegacyByDifficulty[selectedDifficulty].stage);return;}
+ if(e.target.closest('[data-old-v6-start]')){const g=randomHorseLegacyV6ByDifficulty[selectedDifficulty]||randomHorseByDifficulty[selectedDifficulty];if(g?.descriptor.generatorVersion===V6_HORSE_GENERATOR_VERSION)start(g.stage);return;}
  if(e.target.closest('[data-old-v5-start]')&&randomHorseLegacyV5ByDifficulty[selectedDifficulty]){start(randomHorseLegacyV5ByDifficulty[selectedDifficulty].stage);return;}
  if(e.target.closest('[data-rank-view]')){void showRankings(selectedDifficulty);return;}
  if(e.target.closest('[data-reload]')){location.reload();return;}
@@ -194,7 +205,11 @@ function startRandomHorse(fresh,difficulty=selectedDifficulty){
   const saved=!fresh&&!useOld&&existing&&savedGame(existing.stage);
   if(saved&&!saved.complete){start(existing.stage);return;}
   if(useOld&&existing){
-   if(existing.descriptor.generatorVersion===PREVIOUS_HORSE_GENERATOR_VERSION){
+   if(v7Release&&existing.descriptor.generatorVersion===V6_HORSE_GENERATOR_VERSION){
+    records.randomHorseLegacyV6ByDifficulty??={};
+    records.randomHorseLegacyV6ByDifficulty[difficulty]=existing.descriptor;
+    randomHorseLegacyV6ByDifficulty[difficulty]=existing;
+   }else if(existing.descriptor.generatorVersion===PREVIOUS_HORSE_GENERATOR_VERSION){
     records.randomHorseLegacyV5ByDifficulty??={};
     records.randomHorseLegacyV5ByDifficulty[difficulty]=existing.descriptor;
     randomHorseLegacyV5ByDifficulty[difficulty]=existing;
@@ -205,7 +220,9 @@ function startRandomHorse(fresh,difficulty=selectedDifficulty){
    }
   }
   const version=CURRENT_HORSE_GENERATOR_VERSION;
-  const generated=generateRandomHorseSession(horseSnapshot,createRandomSeed(),{version,difficulty,fameSnapshot});
+  const history=v7Release?[...(records.v7Combinations?.[difficulty]||[]),...(existing?.descriptor.generatorVersion===V7_HORSE_GENERATOR_VERSION?[horseCombinationKey(existing.descriptor.cardIds)]:[])]:[];
+  const generated=v7Release?generateUniqueRandomHorseSession(horseSnapshot,{version,difficulty,fameSnapshot,history}):generateRandomHorseSession(horseSnapshot,createRandomSeed(),{version,difficulty,fameSnapshot});
+  if(v7Release){records.v7Combinations??={};records.v7Combinations[difficulty]=[...new Set([...history,horseCombinationKey(generated.descriptor.cardIds)])].slice(-1000);}
   randomHorseByDifficulty[difficulty]=generated;records.randomHorseByDifficulty={...records.randomHorseByDifficulty,[difficulty]:generated.descriptor};
   selectedDifficulty=difficulty;records.randomDifficulty=difficulty;randomHorseError='';persist();start(generated.stage,true);
  }catch(error){console.error('Horse difficulty generation failed',error);randomHorseError='問題の生成に失敗しました。もう一度お試しください。';renderHome();}
@@ -474,11 +491,11 @@ function rankingTable(data){
 async function showRankings(difficulty){
  if(!HORSE_DIFFICULTIES[difficulty])difficulty='normal';
  const tabs='<div class="rank-tabs" role="tablist">'+Object.entries(HORSE_DIFFICULTIES).map(([key,detail])=>'<button type="button" role="tab" class="rank-tab'+(key===difficulty?' on':'')+'" aria-selected="'+(key===difficulty)+'" data-rank-tab="'+key+'">'+detail.label+'</button>').join('')+'</div>';
- const frame=body=>'<h2>ランキング</h2>'+tabs+body;
+ const frame=body=>'<h2>ランキング</h2>'+tabs+(v7Release?'<p class="sheet-note">新しい出題（v7）の記録</p>':'')+body;
  if(!onlineRankingEnabled)return;
  openDialog(frame('<p class="sheet-note">読み込み中…</p>'),'閉じる');
  try{
-  const data=await loadRankings(difficulty,playerIdentity());
+  const data=await loadRankings(difficulty,playerIdentity(),v7Release?HORSE_SCORE_VERSION_V7:HORSE_SCORE_VERSION);
   if(!modal.open)return;
   const mine=!!(data.yourRank||(data.entries||[]).some(e=>e.isYou));
   $('modal-content').innerHTML=frame(rankingTable(data)+(mine?'<div class="sheet-links"><button type="button" data-action="ranking-rename">表示名を変更</button><button type="button" data-action="ranking-delete-prompt">登録を削除</button></div>':''));
@@ -663,14 +680,18 @@ document.addEventListener('error',event=>{
 renderHome();
 const readGameJSON=async path=>{const response=await fetch(path);if(!response.ok)throw Error('Failed to load '+path);return response.json();};
 void Promise.all([readGameJSON('./data/horse-pedigree.v1.json'),readGameJSON('./data/horse-fame-2026-10.v1.json'),
- readGameJSON('./data/horse-media.v1.json').catch(error=>{console.warn('Horse card photos unavailable, using illustrations',error);return {horses:{}};}),
- readGameJSON('./data/horse-profiles.v1.json').catch(error=>{console.warn('Horse profiles unavailable, falling back to birth year',error);return {horses:{}};})
-]).then(([snapshot,fame,media,profiles])=>{
+ readGameJSON(v7Release?'./data/horse-media.v7.json':'./data/horse-media.v1.json').catch(error=>{console.warn('Horse card photos unavailable, using illustrations',error);return {horses:{}};}),
+ readGameJSON(v7Release?'./data/horse-profiles.v7.json':'./data/horse-profiles.v1.json').catch(error=>{console.warn('Horse profiles unavailable, falling back to birth year',error);return {horses:{}};}),
+ v7Release?readGameJSON('./data/horse-pedigree.v7.json'):null,
+ v7Release?readGameJSON('./data/horse-fame.v7.json'):null
+]).then(([snapshot,fame,media,profiles,v7Snapshot,v7Fame])=>{
  horsePhotos=media?.horses||{};
  horseProfiles=profiles?.horses||{};
  // Validate that these scores belong to this exact pedigree data version.
  prepareHorseFame(snapshot,fame,prepareHorseGraph(snapshot));
- horseSnapshot=snapshot;fameSnapshot=fame;
+ if(v7Release)prepareHorseFameV7(v7Snapshot,v7Fame,prepareHorseGraph(v7Snapshot));
+ horseSnapshot=v7Release?v7Snapshot:snapshot;fameSnapshot=v7Release?v7Fame:fame;
+ const restoreSaved=d=>d?.generatorVersion===V7_HORSE_GENERATOR_VERSION?restoreRandomHorseSession(v7Snapshot,d,{fameSnapshot:v7Fame}):restoreRandomHorseSession(snapshot,d,{fameSnapshot:fame});
  if(records.randomHorse){
   try{randomHorse=restoreRandomHorseSession(snapshot,records.randomHorse,{fameSnapshot:fame});}
   catch(error){console.warn('Could not restore previous random game',error);}
@@ -684,9 +705,11 @@ void Promise.all([readGameJSON('./data/horse-pedigree.v1.json'),readGameJSON('./
   if(old)try{randomHorseLegacyByDifficulty[level]=restoreRandomHorseSession(snapshot,old,{fameSnapshot:fame});}catch(error){console.warn('Could not restore old '+level,error);}
   const oldV5=records.randomHorseLegacyV5ByDifficulty?.[level];
   if(oldV5)try{randomHorseLegacyV5ByDifficulty[level]=restoreRandomHorseSession(snapshot,oldV5,{fameSnapshot:fame});}catch(error){console.warn('Could not restore old v5 '+level,error);}
+  const oldV6=records.randomHorseLegacyV6ByDifficulty?.[level];
+  if(oldV6)try{randomHorseLegacyV6ByDifficulty[level]=restoreSaved(oldV6);}catch(error){console.warn('Could not restore old v6 '+level,error);}
   const descriptor=records.randomHorseByDifficulty?.[level];
   if(!descriptor)continue;
-  try{randomHorseByDifficulty[level]=restoreRandomHorseSession(snapshot,descriptor,{fameSnapshot:fame});}
+  try{randomHorseByDifficulty[level]=restoreSaved(descriptor);}
   catch(error){console.warn('Could not restore '+level+' game',error);}
  }
  renderHome();

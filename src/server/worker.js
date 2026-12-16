@@ -1,7 +1,7 @@
 import {handleDynamicOgp} from './dynamic-ogp.js';
 import {SHARE_PATH} from '../dynamic-ogp.js';
 import {verifyHorseStage,verifyHorseActions} from './ranking-verification.js';
-import {HORSE_SCORE_VERSION} from '../horse-score.js';
+import {HORSE_SCORE_VERSION,HORSE_SCORE_VERSION_V7} from '../horse-score.js';
 import {receiveGameplay} from './gameplay-analytics.js';
 
 const PREFIX='/games/horse-pedigree/play';
@@ -78,29 +78,31 @@ function rankingRow(row,yourId){
 }
 async function handleRankings(request,env,url){
  const difficulty=url.searchParams.get('difficulty');
+ const scoreVersion=url.searchParams.get('scoreVersion')||HORSE_SCORE_VERSION;
+ if(![HORSE_SCORE_VERSION,HORSE_SCORE_VERSION_V7].includes(scoreVersion))return fail('記録のバージョンが不正です');
  if(!DIFFICULTIES.has(difficulty))return fail('難易度が不正です');
  const limit=Math.max(1,Math.min(50,Number(url.searchParams.get('limit')||10)||10));
  const id=parseAuth(request);
  const credentials=id?await authenticated(env.DB,id):null;
  const player=credentials===false?null:credentials;
  const allSql='SELECT r.player_id,p.display_name,r.score_ms,r.elapsed_ms,r.penalty_ms,r.updated_at, ROW_NUMBER() OVER (ORDER BY r.score_ms,r.updated_at,r.player_id) AS rank FROM records r JOIN players p ON p.player_id=r.player_id WHERE r.difficulty=? AND r.score_version=?';
- const rows=await env.DB.prepare('SELECT * FROM ('+allSql+') ORDER BY rank LIMIT ?').bind(difficulty,HORSE_SCORE_VERSION,limit).all();
+ const rows=await env.DB.prepare('SELECT * FROM ('+allSql+') ORDER BY rank LIMIT ?').bind(difficulty,scoreVersion,limit).all();
  const entries=(rows.results||[]).map(r=>rankingRow(r,player?.player_id));
  let yourRank=null,yourBest=null;
  if(player){
-  const own=await env.DB.prepare('SELECT * FROM ('+allSql+') WHERE player_id=?').bind(difficulty,HORSE_SCORE_VERSION,player.player_id).first();
+  const own=await env.DB.prepare('SELECT * FROM ('+allSql+') WHERE player_id=?').bind(difficulty,scoreVersion,player.player_id).first();
   if(own){
    yourRank=own.rank;yourBest=rankingRow(own,player.player_id);
    if(own.rank>limit){
     const nearby=await env.DB.prepare('SELECT * FROM ('+allSql+') WHERE rank BETWEEN ? AND ? ORDER BY rank')
-     .bind(difficulty,HORSE_SCORE_VERSION,Math.max(1,own.rank-3),own.rank+3).all();
+     .bind(difficulty,scoreVersion,Math.max(1,own.rank-3),own.rank+3).all();
     const seen=new Set(entries.map(e=>e.rank));
     for(const row of nearby.results||[])if(!seen.has(row.rank)){entries.push(rankingRow(row,player.player_id));seen.add(row.rank);}
     entries.sort((a,b)=>a.rank-b.rank);
    }
   }
  }
- return json({entries,yourRank,yourBest,scoreVersion:HORSE_SCORE_VERSION});
+ return json({entries,yourRank,yourBest,scoreVersion});
 }
 async function handleStart(request,env,identity){
  if(!env.RANKING_SECRET||env.RANKING_SECRET.length<32)return fail('ランキング準備中',503);
@@ -160,14 +162,14 @@ async function handleRecord(request,env,identity,record){
    .bind(body.displayName,identity.playerId).run();
  }
  const previous=await env.DB.prepare('SELECT score_ms FROM records WHERE player_id=? AND difficulty=? AND score_version=?')
- .bind(identity.playerId,body.difficulty,HORSE_SCORE_VERSION).first();
+ .bind(identity.playerId,body.difficulty,score.version).first();
  const newBest=!previous||score.totalMs<previous.score_ms;
  if(newBest){
   await env.DB.prepare("INSERT INTO records(player_id,difficulty,score_version,score_ms,elapsed_ms,penalty_ms,stage_id,seed,horse_ids_json,actions_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(player_id,difficulty,score_version) DO UPDATE SET score_ms=excluded.score_ms,elapsed_ms=excluded.elapsed_ms,penalty_ms=excluded.penalty_ms,stage_id=excluded.stage_id,seed=excluded.seed,horse_ids_json=excluded.horse_ids_json,actions_json=excluded.actions_json,updated_at=CURRENT_TIMESTAMP WHERE excluded.score_ms < records.score_ms")
-  .bind(identity.playerId,body.difficulty,HORSE_SCORE_VERSION,score.totalMs,score.timeMs,score.penaltyMs,
+  .bind(identity.playerId,body.difficulty,score.version,score.totalMs,score.timeMs,score.penaltyMs,
     body.stageId,body.seed,JSON.stringify(body.horseIds),JSON.stringify(body.actions)).run();
  }
- const ranking=await handleRankings(request,env,new URL(request.url+'?difficulty='+body.difficulty+'&limit=1'));
+ const ranking=await handleRankings(request,env,new URL(request.url+'?difficulty='+body.difficulty+'&limit=1&scoreVersion='+encodeURIComponent(score.version)));
  const payload=await ranking.json();
  const response={accepted:true,newBest,rank:payload.yourRank,scoreMs:score.totalMs,status:'verified'};
  await env.DB.prepare("INSERT INTO submissions(run_id,player_id,submission_id,response_json) VALUES(?,?,?,?)")

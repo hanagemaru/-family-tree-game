@@ -76,6 +76,14 @@ jobs:
             -H 'Content-Type: application/json' -H 'Origin: https://invalid.example' -d '{}')
           echo "gameplay-events with foreign origin: HTTP $code"
           [ "$code" = 403 ]
+      - name: Verify v7 production data and ranking season (read only)
+        run: |
+          base=https://hanage.app/games/horse-pedigree/play
+          for f in horse-pedigree horse-fame horse-media horse-profiles; do
+            curl -fSs --retry 8 --retry-all-errors --retry-delay 5 "$base/data/$f.v7.json?release=${GITHUB_SHA}" -o /tmp/horse-v7-live.json
+            cmp /tmp/horse-v7-live.json "data/$f.v7.json"
+          done
+          curl -fSs "$base/api/rankings?difficulty=easy&limit=1&scoreVersion=horse-score-v3-v7-12x4" | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;if(JSON.parse(s).scoreVersion!=="horse-score-v3-v7-12x4")process.exit(1)'
       - name: Verify live X sharing without production writes
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
