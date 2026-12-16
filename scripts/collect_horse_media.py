@@ -63,13 +63,13 @@ def main():
         for i,titles in enumerate(batch(sorted(lookup),30)):
             try:
                 result=fetch(WIKIPEDIAS[wiki],{"action":"query","format":"json","redirects":"1",
-                     "prop":"pageimages","piprop":"name","titles":"|".join(titles)})
-                found={p["title"]:p["pageimage"] for p in result.get("query",{}).get("pages",{}).values()
+                     "prop":"pageimages|pageprops","ppprop":"wikibase_item","piprop":"name","titles":"|".join(titles)})
+                found={p["title"]:(p["pageimage"],p.get("pageprops",{}).get("wikibase_item")) for p in result.get("query",{}).get("pages",{}).values()
                      if p.get("pageimage")}
                 for redirect in result.get("query",{}).get("redirects",[]):
                     if redirect["to"] in found:found[redirect["from"]]=found[redirect["to"]]
-                for title,filename in found.items():
-                    if title in lookup and is_photo_candidate(filename):
+                for title,(filename,actual_qid) in found.items():
+                    if title in lookup and actual_qid==lookup[title] and is_photo_candidate(filename):
                         choices[lookup[title]].append((filename,wiki+" pageimages"))
             except Exception as e:errors.append(f"{wiki} {i}: {type(e).__name__}: {str(e)[:130]}")
             time.sleep(.12)
