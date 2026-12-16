@@ -33,3 +33,17 @@ export function createRandomSeed(cryptoSource=globalThis.crypto){
  if(cryptoSource?.getRandomValues){const values=new Uint32Array(2);cryptoSource.getRandomValues(values);return `${values[0].toString(36)}-${values[1].toString(36)}`;}
  return `${Date.now().toString(36)}-${Math.floor(Math.random()*0x100000000).toString(36)}`;
 }
+
+/** Avoid repeating a 12-card set in a player's recent v7 history; seed remains replayable. */
+export const horseCombinationKey=ids=>[...ids].sort().join(',');
+export function generateUniqueRandomHorseSession(snapshot,{history=[],seedSource=createRandomSeed,...options}={}){
+ const seen=new Set(history);
+ let generated=null,lastError;
+ for(let i=0;i<12;i++){
+  try{generated=generateRandomHorseSession(snapshot,seedSource(),options);}
+  catch(error){lastError=error;continue;}
+  if(!seen.has(horseCombinationKey(generated.descriptor.cardIds)))return generated;
+ }
+ if(generated)throw Error('recent_combination_exhausted');
+ throw lastError||Error('generation_failed');
+}
