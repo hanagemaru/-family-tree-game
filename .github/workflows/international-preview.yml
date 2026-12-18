@@ -1,0 +1,69 @@
+name: International research preview (isolated)
+on:
+  push:
+    branches: ['research/international-horse-audit-20261216']
+    paths: ['.github/workflows/international-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: international-horse-research-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for the regional data and generator research run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 110); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50302561584" --jq '.status + ":" + (.conclusion // "")')
+            echo "$result"
+            case "$result" in
+              completed:success) exit 0 ;;
+              completed:*) echo "Research run did not succeed; refusing to deploy." >&2; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "Research did not finish in time." >&2
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: international-v2-research
+          path: research/international-v2-output
+          run-id: 50302561584
+          github-token: ${{ github.token }}
+      - name: Build only replay-validated test boards
+        run: node research/build-international-preview.mjs
+      - name: Install browser test
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Verify real browser gameplay on mobile and desktop
+        run: node research/smoke-international-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: international-research-preview
+          path: international-preview-dist/
+      - name: Publish isolated noindex preview worker (no production routes)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4.148.0 deploy --config wrangler.international-preview.json
+      - name: Check isolated deployed site
+        run: |
+          url=https://horse-pedigree-international-research-preview.jibunnha.workers.dev
+          curl -fsS --retry 5 --retry-all-errors "$url/" | grep -q 'PEDIGREE PUZZLE'
+          curl -fsS --retry 5 --retry-all-errors "$url/boards.json" -o /tmp/international-live.json
+          cmp /tmp/international-live.json international-preview-dist/boards.json
+          echo "[International research preview]($url/)" >> "$GITHUB_STEP_SUMMARY"
