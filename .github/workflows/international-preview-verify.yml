@@ -1,0 +1,45 @@
+name: Verify published international native preview
+on:
+  push:
+    branches: ['research/international-horse-audit-20261216']
+    paths: ['.github/workflows/international-preview-verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: international-research-preview
+          path: verified-build
+          run-id: 50992274258
+          github-token: ${{ github.token }}
+      - name: Verify every live asset against the browser-tested build
+        run: |
+          set -eu
+          url=https://horse-pedigree-international-research-preview.jibunnha.workers.dev
+          mkdir -p /tmp/live-preview
+          for attempt in $(seq 1 18); do
+            ok=1
+            while IFS= read -r file; do
+              rel=${file#verified-build/}
+              route=$rel
+              if [ "$rel" = "index.html" ]; then route=""; fi
+              if [ "$rel" = "_headers" ]; then continue; fi
+              if ! curl -fsS --max-time 12 "$url/$route?verify=$attempt" -o /tmp/live-preview/asset || ! cmp -s /tmp/live-preview/asset "$file"; then
+                echo "Waiting for $rel"
+                ok=0
+                break
+              fi
+            done < <(find verified-build -type f | sort)
+            if [ "$ok" = 1 ]; then
+              echo "NATIVE_PREVIEW_LIVE_VERIFIED: all published assets match tested build"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Live assets did not match." >&2
+          exit 1
