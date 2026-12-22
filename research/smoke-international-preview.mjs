@@ -39,8 +39,7 @@ async function checkPanPinch(page,cdp){
  }else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+40,y+20,{steps:5});await page.mouse.up();}
  assert(await transform()!==initial,'Native pan/pinch did not change camera');
  await page.locator('#fit-button').click();await settle(page);
- await page.locator('#board-expand').click();assert(await page.locator('#board').evaluate(el=>el.classList.contains('expanded')),'Expand failed');
- await page.locator('#board-expand').click();await settle(page);
+ const fitted=await transform();await page.locator('#zoom-out').click();assert(await transform()!==fitted,'Zoom out failed');await page.locator('#zoom-in').click();await page.locator('#fit-button').click();await settle(page);
 }
 try{
  let count=0;
