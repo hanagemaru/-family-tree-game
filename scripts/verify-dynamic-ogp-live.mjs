@@ -7,7 +7,7 @@ for(const token of ['easy-161-0-0-0','normal-215-1-2-0','hard-86399-5-999-6']){
  assert.equal(h.status,200,url);
  const html=await h.text();
  assert.ok(html.includes('summary_large_image')&&html.includes(url+'.png')&&html.includes('location.replace('));
- assert.ok(html.includes(base+'?utm_source=share&amp;utm_medium=share'));
+ assert.ok(html.includes(base+'?utm_source=x&amp;utm_medium=share'));
  const p=await fetch(url+'.png');assert.equal(p.status,200);assert.equal(p.headers.get('content-type'),'image/png');
  const b=Buffer.from(await p.arrayBuffer());assert.deepEqual([...b.subarray(0,8)],[137,80,78,71,13,10,26,10]);assert.equal(b.readUInt32BE(16),1200);assert.equal(b.readUInt32BE(20),630);
  console.log('LIVE_CARD_PASS',url+'.png');
@@ -50,7 +50,7 @@ try{
  const intent=new URL(await page.evaluate(()=>window.__intent));const card=intent.searchParams.get('url');
  assert.ok(card.startsWith(base+'api/share/v1/normal-'));assert.equal(image,card+'.png');
  assert.ok(intent.searchParams.get('text').includes(await result.locator('.result-time').innerText()));
- await page.goto(card);await page.waitForURL(base+'?utm_source=share&utm_medium=share');await page.locator('[data-random-start]').waitFor();
+ await page.goto(card);await page.waitForURL(base+'?utm_source=x&utm_medium=share');await page.locator('[data-random-start]').waitFor();
  assert.ok(await page.locator('#home-screen').isVisible());assert.deepEqual(errors,[]);
  console.log('LIVE_X_SHARE_PASS',card,page.url());
 }finally{await browser.close();}
