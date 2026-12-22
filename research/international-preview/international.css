@@ -1,0 +1,14 @@
+/* Locale-only styling; Japanese native board, cards, HUD, dialogs and gestures are untouched. */
+:root{--font-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--title-face:system-ui,sans-serif}
+body:not(.playing) .home-wordmark{margin-bottom:24px}
+body:not(.playing) .home-wordmark .wordmark-main{font-family:Georgia,serif;font-size:clamp(42px,10vw,68px);font-weight:900;line-height:.91;letter-spacing:-.045em;transform:none;text-align:center}
+body:not(.playing) .home-wordmark .wordmark-top{font-family:system-ui,sans-serif;letter-spacing:.16em;font-size:clamp(14px,4vw,20px)}
+body:not(.playing) .regional-picker{width:100%;height:45px;padding:0 12px;margin-bottom:14px;border:1px solid #58806a;border-radius:9px;background:#2b4337;color:#f6f8f9;font:700 15px var(--font-ui)}
+body:not(.playing) .international-note{font-size:12px;text-align:center;color:#b8c4b2;margin:12px 0 4px}
+body:not(.playing) .international-help{display:block;margin:auto;color:#e3d2a4}
+body.playing .card-name{overflow-wrap:anywhere;word-break:normal}
+body.playing #give-up-button{white-space:nowrap;font-size:12px}
+body.playing #board .board-tools .text-button{white-space:nowrap}
+.compact-relation-title{overflow-wrap:anywhere}
+.relation-choice .relation-text{font-size:clamp(11px,3.3vw,15px)}
+
