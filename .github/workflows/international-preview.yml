@@ -2,7 +2,7 @@ name: International research preview (isolated)
 on:
   push:
     branches: ['research/international-horse-audit-20261216']
-    paths: ['.github/workflows/international-preview.yml']
+    paths: ['.github/workflows/international-preview.yml', 'research/international-preview/**', 'research/smoke-international-preview.mjs', 'research/build-international-preview.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.57.0
           npx playwright install --with-deps chromium
-      - name: Verify real browser gameplay on mobile and desktop
+      - name: Verify mouse and touch dragging, all boards and game controls
         run: node research/smoke-international-preview.mjs
       - uses: actions/upload-artifact@v4
         with:
@@ -66,4 +66,7 @@ jobs:
           curl -fsS --retry 5 --retry-all-errors "$url/" | grep -q 'PEDIGREE PUZZLE'
           curl -fsS --retry 5 --retry-all-errors "$url/boards.json" -o /tmp/international-live.json
           cmp /tmp/international-live.json international-preview-dist/boards.json
+          curl -fsS --retry 5 --retry-all-errors "$url/preview.js" -o /tmp/international-live.js
+          cmp /tmp/international-live.js international-preview-dist/preview.js
           echo "[International research preview]($url/)" >> "$GITHUB_STEP_SUMMARY"
+
