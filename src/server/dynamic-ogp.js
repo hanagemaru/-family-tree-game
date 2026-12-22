@@ -12,7 +12,7 @@ export async function handleDynamicOgp(request,path,mode){
  const url=new URL(request.url),base=url.pathname.startsWith(HUB_PLAY)?HUB_PLAY:'/';
  const page=new URL(base.slice(0,-1)+SHARE_PATH+m[1],url.origin);
  const play=new URL(mode==='production'?HUB_PLAY:base,mode==='production'?'https://hanage.app':url.origin);
- play.search=new URLSearchParams({utm_source:'share',utm_medium:'share'}).toString();
+ play.search=new URLSearchParams({utm_source:'x',utm_medium:'share'}).toString();
  const [title,description]=shareText(card).split('\n');
  const meta=(name,value)=>'<meta '+(name.startsWith('twitter:')?'name':'property')+'="'+name+'" content="'+escape(value)+'">';
  const html='<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title>'

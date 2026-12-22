@@ -1,3 +1,4 @@
+import { isVisitorId, analyticsDay, visitorHash, DAILY_ACTIVITY_UPSERT, DAILY_ACTIVITY_RETENTION_DAYS } from '../visitor-analytics.js';
 import {SOURCES,DIFFICULTIES,OUTCOMES,GAME_HOST,MAX_BODY_BYTES,RETENTION_MS} from '../gameplay-analytics.js';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -9,7 +10,8 @@ function hostAllowed(host,mode){
 }
 export function validPayload(p){
  if(!p||typeof p!=='object'||Array.isArray(p))return false;
- if(Object.keys(p).sort().join(',')!=='difficulty,event,outcome,run,session,source')return false;
+ if(Object.keys(p).filter(key=>key!=='visitor').sort().join(',')!=='difficulty,event,outcome,run,session,source')return false;
+ if(Object.prototype.hasOwnProperty.call(p,'visitor')&&!isVisitorId(p.visitor))return false;
  if(typeof p.session!=='string'||!UUID.test(p.session)||!SOURCES.includes(p.source))return false;
  if(p.event==='visit')return p.run===''&&p.difficulty==='none'&&p.outcome==='none';
  if(typeof p.run!=='string'||!UUID.test(p.run)||!DIFFICULTIES.includes(p.difficulty))return false;
@@ -51,6 +53,11 @@ export async function receiveGameplay(request,env){
   const statements=[env.DB.prepare('DELETE FROM gameplay_events WHERE received_at < ?').bind(now-RETENTION_MS),
    insert('visit','','none','none')];
   if(p.event!=='visit')statements.push(insert(p.event,p.run,p.difficulty,p.outcome));
+  if(p.visitor){
+   const day=analyticsDay(now);
+   statements.push(env.DB.prepare('DELETE FROM gameplay_daily_activity WHERE day_jst < ?').bind(day-DAILY_ACTIVITY_RETENTION_DAYS+1),
+    env.DB.prepare(DAILY_ACTIVITY_UPSERT).bind(await visitorHash(p.visitor,'horse',url.origin),day,p.event==='visit'?0:1));
+  }
   await env.DB.batch(statements);
   return empty(204);
  }catch{return empty(503);} // Never log raw requests or identities.

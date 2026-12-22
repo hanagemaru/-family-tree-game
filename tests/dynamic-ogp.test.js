@@ -23,14 +23,14 @@ test('share HTML is crawler readable and opens the game without a result landing
  const html=await response.text();
  assert.ok(html.includes('summary_large_image')&&html.includes(path+'.png'));
  assert.ok(html.includes('2:41'));
- assert.ok(html.includes('utm_source=share&amp;utm_medium=share'));
+ assert.ok(html.includes('utm_source=x&amp;utm_medium=share'));
  assert.ok(html.includes('location.replace('));
  assert.ok(!html.includes('<img '));
  assert.equal((await handleRequest(new Request(path),{})).status,404);
  assert.equal((await handleRequest(new Request(path,{method:'POST'}),{DYNAMIC_OGP_MODE:'preview'})).status,405);
  const prod=await handleRequest(new Request('https://hanage.app/games/horse-pedigree/play/api/share/v1/normal-161-0-0-0'),{DYNAMIC_OGP_MODE:'production'});
  assert.equal(prod.status,200);
- assert.ok((await prod.text()).includes('https://hanage.app/games/horse-pedigree/play/?utm_source=share&amp;utm_medium=share'));
+ assert.ok((await prod.text()).includes('https://hanage.app/games/horse-pedigree/play/?utm_source=x&amp;utm_medium=share'));
 });
 test('render actual font PNG including longest time and penalty counts',{skip:!ATLAS.titleMain},async()=>{
  for(const token of ['normal-161-0-0-0','hard-86399-5-999-6','easy-215-1-2-3']){

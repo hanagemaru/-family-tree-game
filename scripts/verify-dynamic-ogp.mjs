@@ -57,7 +57,7 @@ try{
  await page.goto(base+'/?sharePreview=1');await page.locator('.share-confirm-dialog[open]').waitFor();await page.locator('.share-confirm-back').click();
  await page.goto(base+'/?sharePreview=1');await page.locator('.share-confirm-dialog[open]').waitFor();await page.keyboard.press('Escape');
  await page.goto(base+'/api/share/v1/normal-215-1-2-3.png');await page.locator('img').waitFor();await page.screenshot({path:'horse-ogp-card.png'});
- await page.goto(card);await page.waitForURL(base+'/?utm_source=share&utm_medium=share');await page.locator('[data-random-start]').waitFor();
+ await page.goto(card);await page.waitForURL(base+'/?utm_source=x&utm_medium=share');await page.locator('[data-random-start]').waitFor();
  assert.ok(await page.locator('#home-screen').isVisible());console.log('HORSE_BROWSER_PASS',card,page.url());
  await context.close();
  for(const [width,height] of [[320,480],[390,844]]){

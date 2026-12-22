@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {acquisitionSource,gameplayAnalyticsEnabled,createTracker,SESSION_IDLE_MS} from '../src/gameplay-analytics.js';
+import {analyticsIdentity,analyticsDay} from '../src/visitor-analytics.js';
 import {receiveGameplay,validPayload} from '../src/server/gameplay-analytics.js';
 
 const GOOD={hostname:'hanage.app',pathname:'/games/horse-pedigree/play/',search:''};
@@ -10,7 +11,7 @@ const uuid=(n)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 function harness(over={}){
  let t=1_000_000,n=0;const calls=[],store=new Map();
  const tracker=createTracker({location:{...GOOD,...over},referrer:'',
-  storage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
+  visitorStorage:null,storage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
   fetchImpl:async(url,init)=>{calls.push(JSON.parse(init.body));return {ok:true};},
   cryptoSource:{randomUUID:()=>uuid(++n)},now:()=>t});
  return {tracker,calls,advance:ms=>{t+=ms;}};
@@ -19,6 +20,7 @@ const flush=()=>new Promise(r=>setTimeout(r,0));
 
 test('source classification uses fixed categories only',()=>{
  assert.equal(acquisitionSource('?utm_source=x&utm_medium=cpc',''),'x_ads');
+ assert.equal(acquisitionSource('?utm_source=x&utm_medium=organic_social',''),'x_organic');
  assert.equal(acquisitionSource('?utm_source=x&utm_medium=share',''),'x_share');
  assert.equal(acquisitionSource('?utm_source=share&utm_medium=share',''),'share');
  assert.equal(acquisitionSource('','https://t.co/abc'),'x_other');
@@ -70,6 +72,7 @@ test('failed sends never throw into the game',()=>{
 function database(){
  const sqlite=new DatabaseSync(':memory:');
  sqlite.exec(readFileSync(new URL('../migrations/0002_gameplay_events.sql',import.meta.url),'utf8'));
+ sqlite.exec(readFileSync(new URL('../migrations/0003_gameplay_daily_activity.sql',import.meta.url),'utf8'));
  const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),run:()=>sqlite.prepare(sql).run(...args)});
  return {sqlite,DB:{prepare:sql=>wrap(sql),batch:async list=>{for(const s of list)s.run();}}};
 }
@@ -111,4 +114,21 @@ test('server deletes rows older than 30 days on receive',async()=>{
  sqlite.prepare("INSERT INTO gameplay_events VALUES (?,?,?,?,?,?,?)").run(uuid(9),'visit','','direct','none','none',Date.now()-31*86400000);
  await receiveGameplay(post(visit),{DB,GAMEPLAY_ANALYTICS_MODE:'production'});
  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM gameplay_events WHERE session_id=?').get(uuid(9)).n,0);
+});
+
+test('identity persists, is scoped by game, rotates after 90 days, and off persists across games',()=>{
+ const m=new Map(),s={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let n=0;const cryptoSource={randomUUID:()=>uuid(++n)},id=(search,game='horse',time=0)=>analyticsIdentity(search,game,s,cryptoSource,time);
+ const a=id('').visitor;assert.equal(id('').visitor,a);assert.notEqual(id('','putt').visitor,a);
+ assert.notEqual(id('','horse',90*86400000).visitor,a);
+ assert.equal(id('?analytics=off').excluded,true);assert.equal(id('','putt').excluded,true);
+ assert.equal(id('?analytics=on').excluded,false);assert.notEqual(id('').visitor,a);
+});
+test('distinct sessions deduplicate daily browser, visit cannot overwrite played; old payloads still work',async()=>{
+ const {sqlite,DB}=database(),env={DB,GAMEPLAY_ANALYTICS_MODE:'production'},visitor=uuid(20),day=analyticsDay(Date.now());
+ sqlite.prepare('INSERT INTO gameplay_daily_activity VALUES (?,?,?)').run('f'.repeat(64),day-90,1);
+ for(const body of [{...visit,visitor},{...start,visitor},{...visit,visitor,session:uuid(99)},visit]) assert.equal((await receiveGameplay(post(body),env)).status,204);
+ assert.equal((await receiveGameplay(post({...visit,visitor:'bad'}),env)).status,400);
+ const rows=sqlite.prepare('SELECT * FROM gameplay_daily_activity').all();assert.equal(rows.length,1);
+ assert.equal(rows[0].played,1);assert.equal(rows[0].day_jst,day);assert.match(rows[0].visitor_hash,/^[0-9a-f]{64}$/);assert.notEqual(rows[0].visitor_hash,visitor);
 });

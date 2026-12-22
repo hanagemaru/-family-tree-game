@@ -1,10 +1,11 @@
+import { analyticsIdentity, analyticsDay, localAnalyticsStorage } from './visitor-analytics.js';
 /**
- * Minimal play counting. Stores nothing permanent: a random ID per browser-tab visit
+ * Play counting. The random browser ID is separate from a random ID per browser-tab visit
  * (sessionStorage, renewed after 30 idle minutes), a fixed acquisition category,
  * and one `start` / `complete` event per play. Never sends URLs, referrers, UTM text,
  * ranking identities or moves.
  */
-export const SOURCES=['x_ads','x_share','x_other','share','hub','search','other','direct'];
+export const SOURCES=['x_ads','x_organic','x_share','x_other','share','hub','search','other','direct'];
 export const DIFFICULTIES=['easy','normal','hard'];
 export const OUTCOMES=['clear','gaveup'];
 export const SESSION_IDLE_MS=30*60*1000;
@@ -20,6 +21,7 @@ export function acquisitionSource(search,referrer){
  if(source==='share'&&medium==='share')return 'share';
  if(source==='x'||source==='twitter'){
   if(medium==='cpc'||medium==='paid_social')return 'x_ads';
+  if(['organic_social','social','organic'].includes(medium??''))return 'x_organic';
   return medium==='share'?'x_share':'x_other';
  }
  let host='';try{host=new URL(referrer).hostname;}catch{}
@@ -35,7 +37,7 @@ export function gameplayAnalyticsEnabled(location){
 function defaultStorage(){try{return globalThis.sessionStorage;}catch{return null;}}
 
 export function createTracker({location=globalThis.location,referrer=globalThis.document?.referrer||'',
- storage=defaultStorage(),fetchImpl=globalThis.fetch?.bind(globalThis),cryptoSource=globalThis.crypto,
+ storage=defaultStorage(),visitorStorage=localAnalyticsStorage(),fetchImpl=globalThis.fetch?.bind(globalThis),cryptoSource=globalThis.crypto,
  now=()=>Date.now(),endpoint='./api/gameplay-events'}={}){
  let memory=null,run=null;
  const sent=new Set();
@@ -45,13 +47,15 @@ export function createTracker({location=globalThis.location,referrer=globalThis.
    const saved=JSON.parse(storage?.getItem(SESSION_KEY)||'null');
    if(saved&&/^[0-9a-f-]{36}$/.test(saved.id)&&SOURCES.includes(saved.source)&&time>=saved.touched&&time-saved.touched<SESSION_IDLE_MS)memory=saved;
   }catch{}
+  const tagged=acquisitionSource(location.search,'');
+  if(memory&&['x_ads','x_organic','x_share','share','x_other'].includes(tagged)&&tagged!==memory.source)memory=null;
   if(!memory||time-memory.touched>=SESSION_IDLE_MS)memory={id:cryptoSource.randomUUID(),source:acquisitionSource(location.search,referrer),touched:time};
   memory.touched=time;
   try{storage?.setItem(SESSION_KEY,JSON.stringify(memory));}catch{}
   return memory;
  };
  const post=(payload)=>{
-  const key=payload.session+':'+payload.event+':'+payload.run;
+  const key=payload.session+':'+payload.event+':'+payload.run+':'+(payload.visitor?analyticsDay(now()):'');
   if(sent.has(key))return;
   sent.add(key);
   Promise.resolve(fetchImpl(endpoint,{method:'POST',credentials:'omit',keepalive:true,
@@ -61,7 +65,9 @@ export function createTracker({location=globalThis.location,referrer=globalThis.
  const emit=(event,runId,difficulty,outcome)=>{
   try{
    if(!gameplayAnalyticsEnabled(location))return;
-   const current=session(),base={session:current.id,source:current.source};
+   const identity=analyticsIdentity(location.search,'horse',visitorStorage,cryptoSource,now());
+   if(identity.excluded)return;
+   const current=session(),base={session:current.id,source:current.source,...(identity.visitor?{visitor:identity.visitor}:{})};
    post({...base,event:'visit',run:'',difficulty:'none',outcome:'none'});
    if(event!=='visit')post({...base,event,run:runId,difficulty,outcome});
   }catch{/* Analytics must never affect play. */}
