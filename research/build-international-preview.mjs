@@ -14,7 +14,7 @@ for(const [region,difficulties] of Object.entries(samples)){
    const replay=replayHorseStage(stage,seed);
    if(!replay.ok||replay.rowOverlap||replay.dottedSiblingLinks!==0)continue;
    // Keep only gameplay fields and facts relevant to visible profiles.
-   const people=stage.people.map(({id,name,birthYear,generation,parents,spouses})=>({id,name,birthYear,generation,parents,spouses}));
+   const people=stage.people.map(({id,name,birthYear,generation,parents,spouses})=>({id,name,birthYear,generation,parents,spouses,sex:horses[id]?.sex||null}));
    for(const p of people){
     const h=horses[p.id];if(!h||!h.named)throw Error('Unknown sample horse '+p.id);
     profiles[p.id]={raceRecord:h.raceRecord,majorWins:h.majorWins,articleSource:h.articleSource};
@@ -26,8 +26,12 @@ for(const [region,difficulties] of Object.entries(samples)){
 }
 if(!valid)throw Error('No replay-validated samples, refusing preview build');
 await rm(out,{recursive:true,force:true});await mkdir(new URL('src/',out),{recursive:true});
-for(const f of ['index.html','preview.js'])await cp(new URL('./international-preview/'+f,import.meta.url),new URL(f,out));
-for(const f of ['core.js','diagram.js','horse-score.js'])await cp(new URL('../src/'+f,import.meta.url),new URL('src/'+f,out));
+for(const f of ['index.html','preview.js','international.css'])await cp(new URL('./international-preview/'+f,import.meta.url),new URL(f,out));
+// Exact Japanese production UI and gameplay modules, pinned by the workflow.
+const native=new URL('../.native-ui-base/',import.meta.url);
+for(const f of ['style.css','sports-card.css','home-screen.css','horse-profile.css','favicon.svg'])await cp(new URL(f,native),new URL(f,out));
+for(const f of ['core.js','diagram.js','horse-score.js','interaction.js','pinch-camera.js','game-assistance.js'])await cp(new URL('src/'+f,native),new URL('src/'+f,out));
 await writeFile(new URL('boards.json',out),JSON.stringify({boards,profiles},null,2));
 await writeFile(new URL('_headers',out),'/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n');
 console.log('PREVIEW_VALID_BOARD_COUNT',valid);
+
