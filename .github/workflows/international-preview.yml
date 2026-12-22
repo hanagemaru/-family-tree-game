@@ -16,6 +16,11 @@ jobs:
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 270cbcbcd48bbe7c37febc72fe91783e0cba64f0
+          path: .native-ui-base
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -46,7 +51,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.57.0
           npx playwright install --with-deps chromium
-      - name: Verify mouse and touch dragging, all boards and game controls
+      - name: Verify native Japanese gameplay, gestures and persistence
         run: node research/smoke-international-preview.mjs
       - uses: actions/upload-artifact@v4
         with:
@@ -63,10 +68,11 @@ jobs:
       - name: Check isolated deployed site
         run: |
           url=https://horse-pedigree-international-research-preview.jibunnha.workers.dev
-          curl -fsS --retry 5 --retry-all-errors "$url/" | grep -q 'PEDIGREE PUZZLE'
+          curl -fsS --retry 5 --retry-all-errors "$url/" | grep -q 'Pedigree Puzzle'
           curl -fsS --retry 5 --retry-all-errors "$url/boards.json" -o /tmp/international-live.json
           cmp /tmp/international-live.json international-preview-dist/boards.json
           curl -fsS --retry 5 --retry-all-errors "$url/preview.js" -o /tmp/international-live.js
           cmp /tmp/international-live.js international-preview-dist/preview.js
           echo "[International research preview]($url/)" >> "$GITHUB_STEP_SUMMARY"
+
 
