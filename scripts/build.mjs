@@ -1,4 +1,7 @@
-import {cp,mkdir,rm} from 'node:fs/promises';
+import {cp,mkdir,rm,readFile,writeFile} from 'node:fs/promises';
+import {versionedOgpMap,verifyBuiltOgp} from './ogp-version.mjs';
+const fixedOgp='https://hanage.app/games/horse-pedigree/play/ogp.png';
+const versions=versionedOgpMap([['ogp.png',fixedOgp]]);
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist');
 await mkdir('dist/data');
@@ -8,4 +11,7 @@ await cp('data/horse-fame-2026-10.v1.json','dist/data/horse-fame-2026-10.v1.json
 await cp('data/horse-media.v1.json','dist/data/horse-media.v1.json');
 await cp('data/horse-profiles.v1.json','dist/data/horse-profiles.v1.json');
 for(const name of ['horse-pedigree','horse-fame','horse-media','horse-profiles'])await cp('data/'+name+'.v7.json','dist/data/'+name+'.v7.json');
+const html=await readFile('dist/index.html','utf8');
+await writeFile('dist/index.html',html.split(fixedOgp).join(versions[fixedOgp]));
+verifyBuiltOgp('dist',versions);
 console.log('Built static game in dist/');
