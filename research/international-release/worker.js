@@ -1,6 +1,6 @@
-import {receiveGameplay} from '../international-preview-dist/src/server/gameplay-analytics.js';
-import {renderInternational} from '../international-preview-dist/src/server/intl-render.js';
-import {decodeCard,shareText,PLAY,SHARE} from '../international-preview-dist/src/international-share.js';
+import {receiveGameplay} from '../../international-preview-dist/src/server/gameplay-analytics.js';
+import {renderInternational} from '../../international-preview-dist/src/server/intl-render.js';
+import {decodeCard,shareText,PLAY,SHARE} from '../../international-preview-dist/src/international-share.js';
 const prefix=PLAY.slice(0,-1),origin='https://hanage.app';
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const empty=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
