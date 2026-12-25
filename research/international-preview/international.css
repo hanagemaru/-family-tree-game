@@ -13,16 +13,16 @@ body.playing #board .board-tools .text-button{white-space:nowrap}
 .relation-choice .relation-text{font-size:clamp(11px,3.3vw,15px)}
 
 
-/* Heritage Racing — an understated British racing-club look.
+/* Heritage Racing — a brighter racing-club look with readable sex-coded cards.
    Only paint and typography: no changes to layout, sizes, touch or hit testing. */
 :root{
- --heritage-deep:#192f26;
- --heritage-field:#355343;
- --heritage-field-edge:#263e32;
- --heritage-paper:#f0e7d2;
- --heritage-ink:#28392f;
- --heritage-gold:#baa274;
- --heritage-light-gold:#e4cf9f;
+ --heritage-deep:#203e30;
+ --heritage-field:#397852;
+ --heritage-field-edge:#2c6345;
+ --heritage-paper:#fffaf0;
+ --heritage-ink:#20352a;
+ --heritage-gold:#c4a05b;
+ --heritage-light-gold:#ffe2a0;
  --heritage-serif:Georgia,"Times New Roman",serif;
  --font-name:var(--heritage-serif);
 }
@@ -33,11 +33,11 @@ body.playing #game-screen .hand-section{
 }
 body.playing #game-screen .play-layout{
  background-color:var(--heritage-field);
- background-image:radial-gradient(ellipse at 50% 34%,#3b5b49 0%,var(--heritage-field) 50%,var(--heritage-field-edge) 100%);
- box-shadow:inset 0 0 48px #142c2355;
+ background-image:radial-gradient(ellipse at 50% 34%,#448560 0%,var(--heritage-field) 50%,var(--heritage-field-edge) 100%);
+ box-shadow:inset 0 0 48px #163e2650;
 }
 body.playing #game-screen .board-paper{
- opacity:.12;
+ opacity:.18;
  background-image:radial-gradient(#d7c9a4 0.5px,transparent .6px);
  background-size:24px 24px;
 }
@@ -53,17 +53,17 @@ body.playing #game-screen #edges .family-wire{
 body.playing #game-screen #edges .family-network.focused .family-wire{stroke:#fff1c9}
 body.playing #game-screen #edges .connection-dot{fill:var(--heritage-light-gold);stroke:var(--heritage-deep)}
 body.playing #game-screen #edges text{fill:var(--heritage-paper);stroke:var(--heritage-deep)}
-body.playing #game-screen .progress-segment{background:#526651}
+body.playing #game-screen .progress-segment{background:#5e8965}
 body.playing #game-screen .progress-segment.filled{background:var(--heritage-gold)}
 body.playing #game-screen .stats #menu-button,
 body.playing #game-screen.direct-give-up-mode .stats #menu-button,
 body.playing #game-screen #board .board-tools{
- background:#203a2e;
- border-color:#a18d66;
+ background:#25543c;
+ border-color:#d0b77b;
  color:var(--heritage-paper);
 }
 body.playing #game-screen #board .board-caption{
- background:#192f26d9;color:var(--heritage-paper);
+ background:#203e30d9;color:var(--heritage-paper);
 }
 body.playing #game-screen #board .board-tools .icon-button,
 body.playing #game-screen #board .board-tools .text-button{color:var(--heritage-paper)}
@@ -71,49 +71,49 @@ body.playing #game-screen.direct-give-up-mode .stats .direct-give-up{
  background:#2b3830;border-color:#9e8174;color:#f1cfc0;
 }
 
-/* Same fixed card and art geometry. Sex information stays legible in a muted badge,
-   not a dominant colored frame; the neutral horse silhouette is not a coat claim. */
+/* Same fixed card and art geometry. Sex is indicated redundantly by badge,
+   border, silhouette and art tint; the illustration is not a coat claim. */
 body.playing #game-screen .hand-card.sex-male,
 body.playing #game-screen #board .table-card.sex-male,
-#drag-ghost.sex-male{--sport-card:#3c5360}
+#drag-ghost.sex-male{--sport-card:#2769b9;--sport-pale:#d8ecff;--sport-shadow:#164c89}
 body.playing #game-screen .hand-card.sex-female,
 body.playing #game-screen #board .table-card.sex-female,
-#drag-ghost.sex-female{--sport-card:#78515a}
+#drag-ghost.sex-female{--sport-card:#bf3e70;--sport-pale:#fbe0ec;--sport-shadow:#8e2c53}
 body.playing #game-screen .hand-card.sex-gelding,
 body.playing #game-screen #board .table-card.sex-gelding,
-#drag-ghost.sex-gelding{--sport-card:#426758}
+#drag-ghost.sex-gelding{--sport-card:#138474;--sport-pale:#d4f4ec;--sport-shadow:#0d5d51}
 body.playing #game-screen .hand-card.sex-unknown,
 body.playing #game-screen #board .table-card.sex-unknown,
-#drag-ghost.sex-unknown{--sport-card:#686a60}
+#drag-ghost.sex-unknown{--sport-card:#65717c;--sport-pale:#e5eaf0;--sport-shadow:#465563}
 body.playing #game-screen .hand-card,
 body.playing #game-screen .hand-card.horse,
 body.playing #game-screen #board .table-card,
 body.playing #game-screen #board .table-card.horse{
  color:var(--heritage-ink)!important;
  background:var(--heritage-paper)!important;
- border-color:var(--heritage-gold)!important;
- border-bottom-width:2px!important;
- border-radius:6px!important;
- box-shadow:0 2px 0 #6d6045,0 5px 10px #142c2366!important;
+ border-color:var(--sport-card)!important;
+ border-bottom-width:5px!important;
+ border-radius:8px!important;
+ box-shadow:0 2px 0 var(--sport-shadow),0 5px 10px #17352266!important;
 }
 body.playing #game-screen .hand-card .card-sex,
 body.playing #game-screen #board .table-card .card-sex{
- border-radius:3px;color:#fff8ea!important;
+ border-radius:4px;color:#fff!important;
 }
 body.playing #game-screen .hand-card .card-art,
 body.playing #game-screen #board .table-card .card-art,
 #drag-ghost:not(.in-board) .card-art{
- background:linear-gradient(155deg,#e9ddc2,#d9ccb0);
+ background:linear-gradient(155deg,var(--sport-pale),#fffaf0);
 }
 body.playing #game-screen .hand-card .card-track-lines,
 body.playing #game-screen #board .table-card .card-track-lines,
-#drag-ghost:not(.in-board) .card-track-lines{opacity:0}
+#drag-ghost:not(.in-board) .card-track-lines{opacity:.72}
 body.playing #game-screen .hand-card .card-art svg,
 body.playing #game-screen .hand-card.horse .card-art svg,
 body.playing #game-screen #board .table-card .card-art svg,
 body.playing #game-screen #board .table-card.horse .card-art svg,
 #drag-ghost .card-art svg{
- fill:var(--coat,#4c5545)!important;
+ fill:var(--coat,var(--sport-card))!important;
  transform:translate(1px,3px);
 }
 body.playing #game-screen .hand-card .card-name,
@@ -125,7 +125,7 @@ body.playing #game-screen #board .table-card.horse .card-name,
  font-weight:700;letter-spacing:0;
  color:var(--heritage-ink)!important;
  background:transparent!important;
- border-top:1px solid #b9a47c;
+ border-top:2px solid var(--sport-card);
 }
 body.playing #game-screen #board.overview .table-card .card-name,
 body.playing #game-screen #board.overview .table-card.horse .card-name{
@@ -134,7 +134,7 @@ body.playing #game-screen #board.overview .table-card.horse .card-name{
 body.playing #game-screen .horse .card-art .card-birth-year,
 body.playing #game-screen .hand-card.horse .card-art .card-birth-year,
 #drag-ghost.horse .card-art .card-birth-year{
- background:#f5ebd7f5!important;color:var(--heritage-ink)!important;
+ background:#fffaf0f5!important;color:var(--heritage-ink)!important;
 }
 body.playing #game-screen #board .table-card.anchor{outline-color:#d5c5a0}
 body.playing #game-screen #board .table-card.targeted{outline-color:#ffe1a0}
@@ -143,7 +143,7 @@ body.playing #game-screen .hand-card.selected,
 body.playing #game-screen .hand-card.horse.selected{
  box-shadow:0 0 0 3px #f8d98e,0 4px 0 #8f7950,0 12px 18px #142c2388!important;
 }
-#drag-ghost:not(.in-board){background:var(--heritage-paper);border-color:var(--heritage-gold);color:var(--heritage-ink);text-shadow:none}
+#drag-ghost:not(.in-board){background:var(--heritage-paper);border-color:var(--sport-card);color:var(--heritage-ink);text-shadow:none;border-bottom-width:5px}
 #drag-ghost.in-board{background:#d8ab62;border-color:#fff1cc}
 body.playing #game-screen #hint-button.card-hint-button{background:var(--heritage-light-gold);color:var(--heritage-deep)}
 body.playing #game-screen .hand-section .hint-box{background:var(--heritage-paper);border-color:var(--heritage-gold);color:var(--heritage-ink)}
@@ -151,7 +151,7 @@ body.playing #game-screen .hand-section .hint-box small{color:#665b47}
 
 /* Match the game sheets to the same paper, ink and brass accents. */
 dialog#modal.menu-sheet,dialog#modal.placement-dialog,dialog#modal.horse-profile-dialog{
- background:#f7efdf;color:var(--heritage-ink);
+ background:#fff8e9;color:var(--heritage-ink);
 }
 dialog#modal.menu-sheet h2,dialog#modal.placement-dialog h2,
 dialog#modal.horse-profile-dialog .horse-profile-heading h2{
@@ -173,4 +173,4 @@ dialog .horse-profile-achievements li{background:#eee1c7;color:var(--heritage-in
 dialog#modal.result-sheet{background:var(--heritage-deep);color:var(--heritage-paper);border-color:var(--heritage-gold)}
 .result-sheet .result-clear,.clear-stamp strong{font-family:var(--heritage-serif);color:var(--heritage-light-gold)}
 .result-sheet .sheet-btn.primary{background:var(--heritage-light-gold);color:var(--heritage-deep)}
-.result-sheet .sheet-btn.secondary{background:#355343;color:var(--heritage-paper)}
+.result-sheet .sheet-btn.secondary{background:#397852;color:var(--heritage-paper)}
