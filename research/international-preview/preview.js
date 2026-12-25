@@ -7,7 +7,18 @@ import {horseScore,useHorseHint} from './src/horse-score.js';
 import {pinchCamera} from './src/pinch-camera.js';
 import {createTracker} from './src/gameplay-analytics.js';
 import {encodeCard,shareText,shareUrl,xIntent} from './src/international-share.js';
-const analytics=createTracker();analytics.visit();
+const tracker=createTracker();
+const consentKey='horse-pedigree-international:analytics-consent:v1';
+let consent=null;
+try{consent=localStorage.getItem(consentKey);}catch{}
+const analyticsControl=new URLSearchParams(location.search).get('analytics');
+if(analyticsControl==='off'||analyticsControl==='on'){
+ consent=analyticsControl==='on'?'allow':'decline';
+ try{localStorage.setItem(consentKey,consent);}catch{}
+ tracker.visit(); // existing shared opt-out/opt-in handling; off sends nothing
+}
+const analytics={visit(){if(consent==='allow')tracker.visit();},play(...args){if(consent==='allow')tracker.play(...args);},complete(...args){if(consent==='allow')tracker.complete(...args);}};
+analytics.visit();
 const $=id=>document.getElementById(id);
 const modes={NA:'North America',Europe:'Europe',Oceania:'Australia & New Zealand'},levels={easy:'Easy',normal:'Normal',hard:'Hard'};
 const placementLabels={parent:{arrow:'↑',label:'Parent',detail:'Sire or dam'},child:{arrow:'↓',label:'Offspring',detail:'Son or daughter'},sibling:{arrow:'↔',label:'Sibling',detail:'Shared parent'}};
@@ -417,6 +428,23 @@ document.addEventListener('error',event=>{
  if(event.target?.matches?.('img.horse-photo'))event.target.hidden=true;
 },true);
 
+function renderConsent(force=false){
+ const panel=$('analytics-consent');if(!panel)return;
+ panel.hidden=!(force||consent===null);
+}
+$('analytics-settings').onclick=()=>renderConsent(true);
+$('analytics-consent').addEventListener('click',e=>{
+ const value=e.target.closest('[data-consent]')?.dataset.consent;
+ if(!['allow','decline'].includes(value))return;
+ consent=value;
+ try{
+  localStorage.setItem(consentKey,consent);
+  if(value==='decline')localStorage.removeItem('hanage:gameplay-visitor:v1:horse-international');
+ }catch{}
+ if(value==='allow')analytics.visit();
+ renderConsent();
+});
+renderConsent();
 renderHome();
 try{
  const response=await fetch('./boards.json',{cache:'no-store'});if(!response.ok)throw Error('Data unavailable');
