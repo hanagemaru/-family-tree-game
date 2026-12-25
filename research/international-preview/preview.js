@@ -430,7 +430,7 @@ document.addEventListener('error',event=>{
 
 function renderConsent(force=false){
  const panel=$('analytics-consent');if(!panel)return;
- panel.hidden=!(force||consent===null);
+ panel.hidden=location.hostname!=='hanage.app'||!(force||consent===null);
 }
 $('analytics-settings').onclick=()=>renderConsent(true);
 $('analytics-consent').addEventListener('click',e=>{
