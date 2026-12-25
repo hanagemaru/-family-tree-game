@@ -55,6 +55,11 @@ try{
     const sample=arr[i],state=newGame(sample.stage,seededRandom('deck:'+sample.seed));
     assert(await text(page,'placed-count')==='1','Reset failed');
     if(i===0){
+     const palette=await page.evaluate(()=>{
+      const style=s=>getComputedStyle(document.querySelector(s));
+      return {field:style('.play-layout').backgroundColor,card:style('#nodes .table-card').backgroundColor,nameFont:style('#nodes .card-name').fontFamily,hand:style('#hand .hand-card').backgroundColor,hud:style('.stats').backgroundColor};
+     });
+     assert(palette.field==='rgb(53, 83, 67)'&&palette.card==='rgb(240, 231, 210)'&&palette.hand===palette.card&&palette.nameFont.includes('Georgia')&&palette.hud==='rgb(25, 47, 38)','Heritage theme missing: '+JSON.stringify(palette));
      await card(page,'nodes',state.placed[0]).click();assert(await page.locator('.horse-profile').isVisible(),'Profile failed');await page.locator('.horse-profile').click();
      await checkPanPinch(page,cdp);
     }
