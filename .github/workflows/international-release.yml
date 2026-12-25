@@ -1,0 +1,121 @@
+name: International Pedigree release
+on:
+  push:
+    branches: ['release/international-pedigree']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: international-pedigree-production
+  cancel-in-progress: true
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 270cbcbcd48bbe7c37febc72fe91783e0cba64f0
+          path: .native-ui-base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 32642ba009253f0962e3c3fe4a9ade4d16cc5245
+          path: .release-base
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: international-v2-research
+          path: research/international-v2-output
+          run-id: 50302561584
+          github-token: ${{ github.token }}
+      - name: Build verified data and production assets
+        run: |
+          python -m pip install mwparserfromhell==0.6.6 Pillow==11.3.0
+          python research/repair-international-preview-sex.py
+          node research/build-international-preview.mjs
+          python research/international-release/generate-atlas.py
+          node research/international-release/prepare.mjs
+          node research/international-release/verify.mjs
+      - name: Browser tests and screenshots
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+          node research/smoke-international-preview.mjs
+          node research/international-release/capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: international-production-assets
+          path: international-preview-dist/
+      - name: Provision isolated analytics D1 and scoped Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          database=horse-pedigree-international-analytics
+          npx --yes wrangler@4.148.0 d1 list --json > /tmp/intl-d1.json
+          if ! jq -e --arg n "$database" '.[] | select(.name==$n)' /tmp/intl-d1.json >/dev/null; then
+            npx --yes wrangler@4.148.0 d1 create "$database"
+            npx --yes wrangler@4.148.0 d1 list --json > /tmp/intl-d1.json
+          fi
+          id=$(jq -er --arg n "$database" '.[] | select(.name==$n) | .uuid' /tmp/intl-d1.json)
+          test "$id" != "5272fcd6-f227-424d-b6f5-f3d5959c2206"
+          node --input-type=module - "$id" <<'NODE'
+          import {writeFileSync} from 'node:fs';
+          const id=process.argv[2],prefix='hanage.app/games/horse-pedigree-international/play';
+          if(!/^[a-f0-9-]{36}$/.test(id))throw Error('Invalid D1 ID');
+          writeFileSync('wrangler.international-release.json',JSON.stringify({name:'horse-pedigree-international',main:'research/international-release/worker.js',compatibility_date:'2026-11-01',workers_dev:false,preview_urls:false,assets:{directory:'international-preview-dist',binding:'ASSETS',run_worker_first:true},vars:{GAMEPLAY_ANALYTICS_MODE:'production'},d1_databases:[{binding:'DB',database_name:'horse-pedigree-international-analytics',database_id:id}],routes:[{pattern:prefix,zone_name:'hanage.app'},{pattern:prefix+'/*',zone_name:'hanage.app'}],observability:{enabled:true}},null,2));
+          NODE
+          cat .release-base/migrations/0002_gameplay_events.sql .release-base/migrations/0003_gameplay_daily_activity.sql > /tmp/intl-schema.sql
+          npx --yes wrangler@4.148.0 d1 execute "$database" --remote --config wrangler.international-release.json --file /tmp/intl-schema.sql
+          npx --yes wrangler@4.148.0 deploy --config wrangler.international-release.json
+      - name: Verify live assets, OGP and D1 receipt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          url=https://hanage.app/games/horse-pedigree-international/play
+          for attempt in $(seq 1 18); do
+            ok=1
+            for rel in index.html boards.json international.css preview.js src/gameplay-analytics.js ogp-manifest.json home.jpg board.jpg answer.jpg; do
+              route=$rel; [ "$rel" != "index.html" ] || route=""
+              if ! curl -fsS --max-time 12 "$url/$route?verify=$attempt" -o /tmp/intl-live || ! cmp -s /tmp/intl-live "international-preview-dist/$rel"; then ok=0; break; fi
+            done
+            [ "$ok" = 0 ] || break
+            sleep 5
+          done
+          test "$ok" = 1
+          image=$(jq -er .image international-preview-dist/ogp-manifest.json)
+          curl -fsS "$url/$image" -o /tmp/intl-fixed.png
+          cmp /tmp/intl-fixed.png "international-preview-dist/$image"
+          curl -fsS "$url/api/share/v1/eu-easy-65-1-1" | grep -F "$url/api/share/v1/eu-easy-65-1-1.png"
+          curl -fsS "$url/api/share/v1/eu-easy-65-1-1.png" -o /tmp/intl-dynamic.png
+          python -c 'from PIL import Image; im=Image.open("/tmp/intl-dynamic.png"); assert im.size == (1200,630); im.verify()'
+          session=$(node -p 'crypto.randomUUID()')
+          run=$(node -p 'crypto.randomUUID()')
+          cleanup(){ npx --yes wrangler@4.148.0 d1 execute horse-pedigree-international-analytics --remote --config wrangler.international-release.json --command "DELETE FROM gameplay_events WHERE session_id='$session'" >/dev/null; }
+          trap cleanup EXIT
+          for event in visit start complete; do
+            payload=$(jq -nc --arg s "$session" --arg r "$run" --arg e "$event" '{session:$s,source:"direct",event:$e,run:(if $e=="visit" then "" else $r end),difficulty:(if $e=="visit" then "none" else "easy" end),outcome:(if $e=="complete" then "clear" else "none" end)}')
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://hanage.app' -H 'Content-Type: application/json' -d "$payload" "$url/api/gameplay-events")
+            test "$code" = 204
+          done
+          npx --yes wrangler@4.148.0 d1 execute horse-pedigree-international-analytics --remote --config wrangler.international-release.json --json --command "SELECT COUNT(*) AS events FROM gameplay_events WHERE session_id='$session'" > /tmp/intl-db-test.json
+          jq -e '[.. | objects | .events? // empty] | any(. == 3)' /tmp/intl-db-test.json
+          cleanup
+          trap - EXIT
+          echo "INTERNATIONAL_PRODUCTION_VERIFIED $image"
+          echo "[International game live]($url/)" >> "$GITHUB_STEP_SUMMARY"
