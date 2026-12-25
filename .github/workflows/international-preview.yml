@@ -67,12 +67,27 @@ jobs:
           npx --yes wrangler@4.148.0 deploy --config wrangler.international-preview.json
       - name: Check isolated deployed site
         run: |
+          set -eu
           url=https://horse-pedigree-international-research-preview.jibunnha.workers.dev
-          curl -fsS --retry 5 --retry-all-errors "$url/" | grep -q 'Pedigree Puzzle'
-          curl -fsS --retry 5 --retry-all-errors "$url/boards.json" -o /tmp/international-live.json
-          cmp /tmp/international-live.json international-preview-dist/boards.json
-          curl -fsS --retry 5 --retry-all-errors "$url/preview.js" -o /tmp/international-live.js
-          cmp /tmp/international-live.js international-preview-dist/preview.js
-          echo "[International research preview]($url/)" >> "$GITHUB_STEP_SUMMARY"
-
-
+          for attempt in $(seq 1 18); do
+            ok=1
+            while IFS= read -r file; do
+              rel=${file#international-preview-dist/}
+              route=$rel
+              if [ "$rel" = "index.html" ]; then route=""; fi
+              if [ "$rel" = "_headers" ]; then continue; fi
+              if ! curl -fsS --max-time 12 "$url/$route?verify=$attempt" -o /tmp/international-live-asset || ! cmp -s /tmp/international-live-asset "$file"; then
+                echo "Waiting for $rel"
+                ok=0
+                break
+              fi
+            done < <(find international-preview-dist -type f | sort)
+            if [ "$ok" = 1 ]; then
+              echo "HERITAGE_PREVIEW_LIVE_VERIFIED: all assets match tested build"
+              echo "[International Heritage Racing preview]($url/)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Live assets did not match." >&2
+          exit 1
