@@ -18,7 +18,7 @@ let state=null,selected=null,camera={x:0,y:0,scale:1},targetAnchor=null,hoverAnc
 const board=$('board'),modal=$('modal'),pointers=new Map();
 const person=id=>state.stage.people.find(p=>p.id===id);
 const isHorseStage=()=>true,isRandomHorseStage=()=>true,rankedHorseStage=()=>true,directGiveUp=true;
-const horseSex=()=>null,horseSexLabel=sex=>({male:'M',female:'F',gelding:'G'}[sex]||'?');
+const horseSex=()=>null,horseSexLabel=sex=>({male:'M',female:'F',gelding:'G'}[sex]||'?'),horseSexFull=sex=>({male:'Male',female:'Female',gelding:'Gelding'}[sex]||'Unknown');
 const sexTone=id=>({male:'sex-male',female:'sex-female',gelding:'sex-gelding'}[person(id).sex]||'sex-unknown'),coatTone=()=>'';
 const hintCount=()=>Object.values(state.hints).filter(n=>n>=1).length;
 const key=()=>region+'/'+selectedDifficulty,available=()=>boards[region]?.[selectedDifficulty]||[];
@@ -40,7 +40,7 @@ function startRandomHorse(){
  // Avoid re-saving a discarded run when start persists the previous state.
  state=null;start(stage,true);
 }
-function help(){openDialog('<h2>How to play</h2><ol><li>Drag a horse onto a related horse, or tap both cards.</li><li>Choose Parent, Offspring or Sibling.</li><li>Swipe to pan; pinch or use +/− to zoom. Fit shows all horses.</li></ol><p>Hint +10s. Mistake +15s. Give up shows the answer without saving a score.</p>');}
+function help(){openDialog('<h2>How to play</h2><ol><li>Drag a horse onto a related horse, or tap both cards.</li><li>Choose Parent, Offspring or Sibling.</li><li>Swipe to pan; pinch or use +/− to zoom. Fit shows all horses.</li><li>Card colors: M (male, blue), F (female, pink), G (gelding, teal).</li></ol><p>Hint +10s. Mistake +15s. Give up shows the answer without saving a score.</p>');}
 function showSources(){
  const entries=(state?.placed||[]).map(id=>{const url=horseProfiles[id]?.articleSource;return typeof url==='string'&&url.startsWith('https://en.wikipedia.org/wiki/')?'<li><a href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(person(id).name)+'</a></li>':'';}).join('');
  openDialog('<h2>Sources</h2><p>Research data from Wikidata (CC0) and English Wikipedia. Photos withheld pending rights and identity checks.</p><ul><li><a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a></li><li><a href="https://en.wikipedia.org/" target="_blank" rel="noopener">English Wikipedia</a></li></ul>'+(entries?'<h3>Placed horses</h3><ul>'+entries+'</ul>':''));
@@ -73,7 +73,7 @@ function showPlacedHorseProfile(id){
  const wins=Array.isArray(p.majorWins)?p.majorWins.filter(w=>typeof w?.race==='string').slice(0,5):[];
  const valid=r&&Number.isInteger(r.starts)&&Number.isInteger(r.wins)&&r.starts>=r.wins&&r.wins>=0;
  const source=typeof p.articleSource==='string'&&p.articleSource.startsWith('https://en.wikipedia.org/wiki/')?'<p><a href="'+escape(p.articleSource)+'" target="_blank" rel="noopener">Source article</a></p>':'';
- openDialog('<section class="horse-profile"><div class="horse-profile-heading"><h2>'+escape(horse.name)+'</h2><p class="horse-profile-meta">'+escape(horse.birthYear||'')+'</p></div>'+(valid?'<p class="horse-profile-record">Race record <strong>'+r.starts+' starts · '+r.wins+' wins</strong></p>':'')+(wins.length?'<section class="horse-profile-achievements"><h3>Selected wins</h3><ul>'+wins.map(w=>'<li>'+escape(w.race)+(w.year?' ('+escape(w.year)+')':'')+'</li>').join('')+'</ul></section>':'')+source+'<p class="horse-profile-empty">Research data; not individually verified.</p></section>','Close','horse-profile');
+ openDialog('<section class="horse-profile"><div class="horse-profile-heading"><h2>'+escape(horse.name)+'</h2><p class="horse-profile-meta">'+escape([horse.birthYear,horseSexFull(horse.sex)].filter(Boolean).join(' · '))+'</p></div>'+(valid?'<p class="horse-profile-record">Race record <strong>'+r.starts+' starts · '+r.wins+' wins</strong></p>':'')+(wins.length?'<section class="horse-profile-achievements"><h3>Selected wins</h3><ul>'+wins.map(w=>'<li>'+escape(w.race)+(w.year?' ('+escape(w.year)+')':'')+'</li>').join('')+'</ul></section>':'')+source+'<p class="horse-profile-empty">Research data; not individually verified.</p></section>','Close','horse-profile');
 }
 function horsePlacementHint(state,id){const m=findCorrectPlacement(state,id);if(m)return 'Connects to '+person(m.anchorId).name+' on the board.';const p=futureHorseConnection(state,id);return p?'Not directly placeable yet. Look for '+person(p.first.id).name+' (not placed).':'No hint available.';}
 function results(){
@@ -168,7 +168,7 @@ function focusLines(id){lineFocus=lineFocus===id?null:id;renderLines();for(const
 function cardFace(id){
  const p=person(id),horse=isHorseStage(state.stage);
  const sex=horse?horseSexLabel(p.sex||horseSex(id)):null;
- const sexMarkup=horse?`<span class="card-sex" aria-label="Sex: ${sex}">${sex}</span>`:'';
+ const sexMarkup=horse?`<span class="card-sex" aria-label="Sex: ${horseSexFull(p.sex)}" title="${horseSexFull(p.sex)}">${sex}</span>`:'';
  const art=horse?'<path d="M34 115C34 91 45 70 61 57L47 50L55 21L67 32L83 19L85 43C103 50 115 68 103 81L86 71L72 85L82 115Z"/><path d="M39 109C22 86 31 62 43 51L48 65L43 90Z" opacity=".5"/>':'<path d="M38 65L22 45L37 49L42 31L54 38L65 22L76 38L88 31L93 49L108 45L92 65Z"/><path d="M47 66H84L79 91L66 102L52 91Z"/><path d="M26 121L35 100L50 94L65 108L81 94L99 101L108 121Z"/><path d="M59 42L65 34L71 42L65 53Z" fill="#f0d69a"/>';
  const photo=horse&&horsePhotos[id];
  const image=/^https:\/\/(?:upload|thumb)\.wikimedia\.org\//.test(photo?.photoUrl||'')?`<img class="horse-photo" loading="lazy" decoding="async" src="${escape(photo.photoUrl)}" alt="">`:'';
