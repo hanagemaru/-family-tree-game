@@ -5,6 +5,9 @@ import {dragHotspot,screenNodes,pickDropCard,exactDropTarget,ambiguousNearbyDrop
 import {findCorrectPlacement,futureHorseConnection,completedAnswer} from './src/game-assistance.js';
 import {horseScore,useHorseHint} from './src/horse-score.js';
 import {pinchCamera} from './src/pinch-camera.js';
+import {createTracker} from './src/gameplay-analytics.js';
+import {encodeCard,shareText,shareUrl,xIntent} from './src/international-share.js';
+const analytics=createTracker();analytics.visit();
 const $=id=>document.getElementById(id);
 const modes={NA:'North America',Europe:'Europe',Oceania:'Australia & New Zealand'},levels={easy:'Easy',normal:'Normal',hard:'Hard'};
 const placementLabels={parent:{arrow:'↑',label:'Parent',detail:'Sire or dam'},child:{arrow:'↓',label:'Offspring',detail:'Son or daughter'},sibling:{arrow:'↔',label:'Sibling',detail:'Shared parent'}};
@@ -30,7 +33,7 @@ function savedGame(stage){try{return restore(records.sessions[stage.id],stage);}
 function say(message,error=false){const box=$('status');box.textContent=message;box.classList.toggle('error',error);box.classList.remove('flash');void box.offsetWidth;if(message)box.classList.add('flash');}
 function renderHome(){
  const best=records.best[key()],current=available().find(x=>x.stage.id===records.current[key()]),saved=current&&savedGame(current.stage),resume=saved&&!saved.complete;
- $('stage-list').innerHTML='<div class="home-start-panel"><label class="home-picker-label" for="region">Racing region</label><select id="region" class="regional-picker">'+Object.entries(modes).map(([id,label])=>'<option value="'+id+'" '+(region===id?'selected':'')+'>'+label+'</option>').join('')+'</select><div class="difficulty-picker" role="group" aria-label="Difficulty">'+Object.entries(levels).map(([id,label])=>'<button type="button" class="difficulty-option '+(selectedDifficulty===id?'active':'')+'" data-random-level="'+id+'" aria-pressed="'+(selectedDifficulty===id)+'">'+label+'</button>').join('')+'</div><div class="home-best-row"><span>Personal best</span><strong>'+(best?formatTime(best.totalMs):'')+'</strong></div><div class="home-play-actions"><button class="home-primary-button" data-random-start '+(ready&&available().length?'':'disabled')+'>New game</button><button class="home-resume-button" data-resume-start '+(resume?'':'disabled')+'>Continue</button></div><p class="international-note">'+(loadError?'Could not load data. Reload to retry.':ready?available().length+' preview puzzles · 12 horses each':'Loading puzzles…')+'</p><button class="text-button international-help" data-home-help>How to play</button></div>';
+ $('stage-list').innerHTML='<div class="home-start-panel"><label class="home-picker-label" for="region">Racing region</label><select id="region" class="regional-picker">'+Object.entries(modes).map(([id,label])=>'<option value="'+id+'" '+(region===id?'selected':'')+'>'+label+'</option>').join('')+'</select><div class="difficulty-picker" role="group" aria-label="Difficulty">'+Object.entries(levels).map(([id,label])=>'<button type="button" class="difficulty-option '+(selectedDifficulty===id?'active':'')+'" data-random-level="'+id+'" aria-pressed="'+(selectedDifficulty===id)+'">'+label+'</button>').join('')+'</div><div class="home-best-row"><span>Personal best</span><strong>'+(best?formatTime(best.totalMs):'')+'</strong></div><div class="home-play-actions"><button class="home-primary-button" data-random-start '+(ready&&available().length?'':'disabled')+'>New game</button><button class="home-resume-button" data-resume-start '+(resume?'':'disabled')+'>Continue</button></div><p class="international-note">'+(loadError?'Could not load data. Reload to retry.':ready?available().length+' puzzles · 12 horses each · Beta':'Loading puzzles…')+'</p><button class="text-button international-help" data-home-help>How to play</button></div>';
 }
 function startRandomHorse(){
  const list=available();if(!list.length)return;
@@ -43,7 +46,7 @@ function startRandomHorse(){
 function help(){openDialog('<h2>How to play</h2><ol><li>Drag a horse onto a related horse, or tap both cards.</li><li>Choose Parent, Offspring or Sibling.</li><li>Swipe to pan; pinch or use +/− to zoom. Fit shows all horses.</li><li>Card colors: M (male, blue), F (female, pink), G (gelding, teal).</li></ol><p>Hint +10s. Mistake +15s. Give up shows the answer without saving a score.</p>');}
 function showSources(){
  const entries=(state?.placed||[]).map(id=>{const url=horseProfiles[id]?.articleSource;return typeof url==='string'&&url.startsWith('https://en.wikipedia.org/wiki/')?'<li><a href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(person(id).name)+'</a></li>':'';}).join('');
- openDialog('<h2>Sources</h2><p>Research data from Wikidata (CC0) and English Wikipedia. Photos withheld pending rights and identity checks.</p><ul><li><a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a></li><li><a href="https://en.wikipedia.org/" target="_blank" rel="noopener">English Wikipedia</a></li></ul>'+(entries?'<h3>Placed horses</h3><ul>'+entries+'</ul>':''));
+ openDialog('<h2>Sources</h2><p>Research data from Wikidata (CC0) and English Wikipedia. Photos are not included; illustrations are not individual portraits. Names, pedigrees and racing facts are research data.</p><ul><li><a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a></li><li><a href="https://en.wikipedia.org/" target="_blank" rel="noopener">English Wikipedia</a></li></ul>'+(entries?'<h3>Placed horses</h3><ul>'+entries+'</ul>':''));
 }
 $('help-button').onclick=help;$('sources-button').onclick=showSources;
 $('home-menu-button').onclick=()=>openDialog('<h2>Menu</h2><div class="menu-list">'+sheetBtn('help','How to play','secondary')+sheetBtn('sources','Sources','secondary')+'</div>');
@@ -60,7 +63,7 @@ $('give-up-button').onclick=()=>{if(!drag?.active)confirmAnswer();};
 function menu(){if(!state)return goHome();const row=(action,label)=>'<button type="button" class="menu-row" data-action="'+action+'"><span>'+label+'</span></button>';openDialog('<h2 class="visually-hidden">Menu</h2><div class="unified-menu game-menu"><div class="menu-list">'+(state.complete&&!state.gaveUp?row('result','Results'):'')+row('home',state.complete?'Home':'Save & return home')+row('random-retry-confirm',state.complete?'Next puzzle':'Different puzzle')+row('help','How to play')+row('sources','Sources')+'</div></div>','Back to game','menu-sheet');}
 $('menu-button').onclick=menu;$('home-button').onclick=()=>state?menu():goHome();
 function handleAction(action){
- if(action==='close')closeDialog();if(action==='home')goHome();
+ if(action==='close')closeDialog();if(action==='home')goHome();if(action==='share-result')shareResult();
  if(action==='new'){closeDialog();startRandomHorse();}
  if(action==='random-retry-confirm'){if(state.complete){closeDialog();startRandomHorse();}else confirmSheet('Start a different puzzle?','This puzzle will end.','new','New game');}
  if(action==='give-up')showAnswer();if(action==='result')results();if(action==='help')help();if(action==='sources')showSources();
@@ -73,14 +76,20 @@ function showPlacedHorseProfile(id){
  const wins=Array.isArray(p.majorWins)?p.majorWins.filter(w=>typeof w?.race==='string').slice(0,5):[];
  const valid=r&&Number.isInteger(r.starts)&&Number.isInteger(r.wins)&&r.starts>=r.wins&&r.wins>=0;
  const source=typeof p.articleSource==='string'&&p.articleSource.startsWith('https://en.wikipedia.org/wiki/')?'<p><a href="'+escape(p.articleSource)+'" target="_blank" rel="noopener">Source article</a></p>':'';
- openDialog('<section class="horse-profile"><div class="horse-profile-heading"><h2>'+escape(horse.name)+'</h2><p class="horse-profile-meta">'+escape([horse.birthYear,horseSexFull(horse.sex)].filter(Boolean).join(' · '))+'</p></div>'+(valid?'<p class="horse-profile-record">Race record <strong>'+r.starts+' starts · '+r.wins+' wins</strong></p>':'')+(wins.length?'<section class="horse-profile-achievements"><h3>Selected wins</h3><ul>'+wins.map(w=>'<li>'+escape(w.race)+(w.year?' ('+escape(w.year)+')':'')+'</li>').join('')+'</ul></section>':'')+source+'<p class="horse-profile-empty">Research data; not individually verified.</p></section>','Close','horse-profile');
+ openDialog('<section class="horse-profile"><div class="horse-profile-heading"><h2>'+escape(horse.name)+'</h2><p class="horse-profile-meta">'+escape([horse.birthYear,horseSexFull(horse.sex)].filter(Boolean).join(' · '))+'</p></div>'+(valid?'<p class="horse-profile-record">Race record <strong>'+r.starts+' starts · '+r.wins+' wins</strong></p>':'')+(wins.length?'<section class="horse-profile-achievements"><h3>Selected wins</h3><ul>'+wins.map(w=>'<li>'+escape(w.race)+(w.year?' ('+escape(w.year)+')':'')+'</li>').join('')+'</ul></section>':'')+source+'<p class="horse-profile-empty">Research data; individual records may be incomplete.</p></section>','Close','horse-profile');
 }
 function horsePlacementHint(state,id){const m=findCorrectPlacement(state,id);if(m)return 'Connects to '+person(m.anchorId).name+' on the board.';const p=futureHorseConnection(state,id);return p?'Not directly placeable yet. Look for '+person(p.first.id).name+' (not placed).':'No hint available.';}
 function results(){
  cancelClearReveal();fit();if(state.gaveUp)return;const s=horseScore(state),best=records.best[key()];
- openDialog('<h2 class="visually-hidden">Pedigree complete</h2><div class="result-hero"><span class="result-clear">CLEAR</span><span class="result-label">'+escape(modes[region]+' · '+levels[selectedDifficulty])+'</span><b class="result-time">'+formatTime(s.totalMs)+'</b><div class="result-best-row"><span>Personal best</span><b>'+formatTime(best?.totalMs??s.totalMs)+'</b></div><div class="result-counts"><span>Hints '+s.hints+'</span><span>Mistakes '+s.errors+'</span></div></div><div class="sheet-actions result-actions">'+sheetBtn('random-retry-confirm','Next puzzle')+sheetBtn('close','View pedigree','secondary')+'</div><div class="sheet-links"><button data-action="home">Home</button></div>','','result');
+ openDialog('<h2 class="visually-hidden">Pedigree complete</h2><div class="result-hero"><span class="result-clear">CLEAR</span><span class="result-label">'+escape(modes[region]+' · '+levels[selectedDifficulty])+'</span><b class="result-time">'+formatTime(s.totalMs)+'</b><div class="result-best-row"><span>Personal best</span><b>'+formatTime(best?.totalMs??s.totalMs)+'</b></div><div class="result-counts"><span>Hints '+s.hints+'</span><span>Mistakes '+s.errors+'</span></div></div><div class="sheet-actions result-actions">'+sheetBtn('random-retry-confirm','Next puzzle')+sheetBtn('share-result','Share on X','secondary')+sheetBtn('close','View pedigree','secondary')+'</div><div class="sheet-links"><button data-action="home">Home</button></div>','','result');
 }
 $('game-screen').classList.add('direct-give-up-mode');
+function shareResult(){
+ if(!state?.complete||state.gaveUp)return;
+ const token=encodeCard(region,selectedDifficulty,horseScore(state));if(!token)return;
+ const url=shareUrl(token),intent=xIntent(shareText(token),url);
+ openDialog('<h2>Share your result</h2><img class="share-preview" src="'+escape(url+'.png')+'" alt="Result card" width="1200" height="630"><p class="share-preview-text">'+escape(shareText(token)).replace(/\n/g,'<br>')+'</p><div class="sheet-actions"><a class="sheet-btn primary" href="'+escape(intent)+'" target="_blank" rel="noopener noreferrer">Post on X</a>'+sheetBtn('result','Back to result','secondary')+'</div>','Close','menu-sheet');
+}
 function cancelClearReveal(){clearReveal=null;$('game-screen').classList.remove('clear-celebrating');$('clear-banner').hidden=true;$('clear-glow').hidden=true;}
 function openDialog(html,closeLabel='Close',kind='info'){cancelClearReveal();dialogKind=kind;modal.classList.toggle('placement-dialog',kind==='relation'||kind==='anchor');modal.classList.toggle('horse-profile-dialog',kind==='horse-profile');modal.classList.toggle('menu-sheet',!['relation','anchor','horse-profile'].includes(kind));modal.classList.toggle('confirm-sheet',kind==='confirm');modal.classList.toggle('result-sheet',kind==='result');$('modal-content').innerHTML=html;const heading=$('modal-content').querySelector('h2');if(heading)heading.id='dialog-title';$('modal-close').textContent=closeLabel;if(!modal.open)modal.showModal();const first=$('modal-content').querySelector('button'),sheet=!['relation','anchor','horse-profile'].includes(kind);if(first&&!sheet)first.focus({preventScroll:true});else modal.focus({preventScroll:true});lastTick=performance.now();}
 function closeDialog(){if(modal.open)modal.close();lastTick=performance.now();}
@@ -107,6 +116,7 @@ function start(stage,fresh=false,view=false){
  selected=null;targetAnchor=null;lineFocus=null;state.positions=layoutFamily(state,{minimizeCrossings:true});
  $('game-screen').classList.remove('inspect-mode');board.classList.remove('expanded');$('board-expand').textContent='Expand';$('board-expand').setAttribute('aria-pressed','false');$('home-screen').hidden=true;$('game-screen').hidden=false;document.body.classList.add('playing');$('stage-category').textContent=stage.category;$('stage-title').textContent=stage.title;hoverAnchor=null;
  document.body.dataset.stage=stage.id;render();fit(false);previousWidth=board.clientWidth;previousHeight=board.clientHeight;lastTick=performance.now();say('');persist();window.scrollTo({top:0,behavior:'instant'});
+ if(!state.complete)analytics.play(selectedDifficulty,{resumed:!!loaded});
  if(view&&state.complete)results();
 }
 let pendingBack=false;
@@ -232,6 +242,7 @@ function revealHint(){
 }
 $('hint-button').addEventListener('click',revealHint);
 function completeGame(){
+ analytics.complete('clear');
  const score=horseScore(state);
  const difficulty=randomDescriptorForStage(state.stage)?.difficulty;
  const key=bestKeyForStage(state.stage,difficulty);
@@ -293,7 +304,7 @@ function showAnswer(){
  const answer=completedAnswer(state);
  if(!answer){say('Could not reveal the answer. Progress unchanged.',true);closeDialog();return;}
  try{answer.positions=layoutFamily(answer,{minimizeCrossings:true});}catch{say('Could not create the pedigree. Progress unchanged.',true);closeDialog();return;}
- state=answer;selected=null;lineFocus=null;closeDialog();clearTargets();render();fit(false);persist();
+ analytics.complete('gaveup');state=answer;selected=null;lineFocus=null;closeDialog();clearTargets();render();fit(false);persist();
 }
 
 
