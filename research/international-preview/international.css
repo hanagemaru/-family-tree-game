@@ -174,3 +174,5 @@ dialog#modal.result-sheet{background:var(--heritage-deep);color:var(--heritage-p
 .result-sheet .result-clear,.clear-stamp strong{font-family:var(--heritage-serif);color:var(--heritage-light-gold)}
 .result-sheet .sheet-btn.primary{background:var(--heritage-light-gold);color:var(--heritage-deep)}
 .result-sheet .sheet-btn.secondary{background:#397852;color:var(--heritage-paper)}
+
+.analytics-consent{margin:12px auto 0;max-width:380px;padding:10px 12px;border:1px solid #c4a05b55;border-radius:8px;background:#203e30;color:#fffaf0;font-size:11px;line-height:1.5;text-align:center}.analytics-consent[hidden]{display:none}.analytics-consent p{margin:0 0 6px}.analytics-consent>div{display:flex;gap:8px;justify-content:center}.analytics-consent button{font:inherit;font-weight:700;color:#fffaf0;background:#397852;border:1px solid #c4a05b;padding:5px 10px;border-radius:5px}.analytics-consent a{color:#ffe2a0;text-decoration:underline}.app-footer{flex-wrap:wrap}
