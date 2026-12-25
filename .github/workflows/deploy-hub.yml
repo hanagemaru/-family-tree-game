@@ -9,7 +9,7 @@ on:
       - 'src/**'
       - 'migrations/*gameplay_daily_activity.sql'
       - 'index.html'
-      - 'ogp.png'
+      - 'ogp*.png'
       - '*.css'
       - 'data/**'
       - 'scripts/build.mjs'
