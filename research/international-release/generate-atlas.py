@@ -34,3 +34,24 @@ for key,value,f in [
 for ch in "0123456789:":
     add("num:"+ch,ch,number);add("count:"+ch,ch,count)
 out.write_text("export const ATLAS="+json.dumps(atlas,separators=(",",":"))+";\n")
+
+# Square storefront art: same title treatment and sex-colored card diagram.
+tile=Image.new("RGB",(512,512),"#203e30")
+draw=ImageDraw.Draw(tile)
+draw.rectangle((16,16,496,496),outline="#c4a05b",width=3)
+def center(value,y,f,fill):
+    box=draw.textbbox((0,0),value,font=f)
+    draw.text(((512-(box[2]-box[0]))/2-box[0],y-box[1]),value,font=f,fill=fill)
+center("THOROUGHBRED",48,font("DejaVuSans-Bold",20),"#ffe2a0")
+center("PEDIGREE",84,font("DejaVuSerif-Bold",45),"#fffaf0")
+center("PUZZLE",141,font("DejaVuSerif-Bold",45),"#fffaf0")
+draw.line((162,304,162,330,350,330,350,304),fill="#ffe2a0",width=5)
+draw.line((256,330,256,360),fill="#ffe2a0",width=5)
+for (x,y,c,label) in [(115,210,"#2769b9","M"),(303,210,"#bf3e70","F"),(209,358,"#138474","G")]:
+    draw.rounded_rectangle((x,y,x+94,y+94),radius=8,fill=c)
+    draw.rounded_rectangle((x+5,y+5,x+89,y+84),radius=5,fill="#fffaf0")
+    draw.rectangle((x+61,y+8,x+86,y+34),fill=c)
+    draw.text((x+66,y+10),label,font=font("DejaVuSans-Bold",16),fill="#ffffff")
+    draw.rectangle((x+17,y+44,x+77,y+51),fill=c)
+    draw.rectangle((x+24,y+60,x+70,y+67),fill=c)
+tile.save(out.parents[2]/"tile.png")
