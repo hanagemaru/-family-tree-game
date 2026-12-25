@@ -2,7 +2,7 @@ name: International research preview (isolated)
 on:
   push:
     branches: ['research/international-horse-audit-20261216']
-    paths: ['.github/workflows/international-preview.yml', 'research/international-preview/**', 'research/smoke-international-preview.mjs', 'research/build-international-preview.mjs']
+    paths: ['.github/workflows/international-preview.yml', 'research/international-preview/**', 'research/smoke-international-preview.mjs', 'research/build-international-preview.mjs', 'research/repair-international-preview-sex.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,6 +45,13 @@ jobs:
           path: research/international-v2-output
           run-id: 50302561584
           github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify sex from pinned source revisions
+        run: |
+          python -m pip install mwparserfromhell==0.6.6
+          python research/repair-international-preview-sex.py
       - name: Build only replay-validated test boards
         run: node research/build-international-preview.mjs
       - name: Install browser test
