@@ -16,6 +16,14 @@ const server=http.createServer((req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true});
 const assert=(test,msg)=>{if(!test)throw Error(msg);};
+const allPeople=Object.values(data.boards).flatMap(levels=>Object.values(levels).flatMap(samples=>samples.flatMap(s=>s.stage.people)));
+assert(allPeople.every(p=>!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(p.name)),'Non-English horse name in preview data');
+console.log('PREVIEW_ENGLISH_NAMES_VERIFIED',allPeople.length);
+async function verifyCardColors(page){
+ const cards=await page.locator('#nodes .table-card,#hand .hand-card').evaluateAll(els=>els.map(el=>({sex:['male','female','gelding','unknown'].find(v=>el.classList.contains('sex-'+v)),border:getComputedStyle(el).borderTopColor,badge:getComputedStyle(el.querySelector('.card-sex')).backgroundColor,marker:el.querySelector('.card-sex').textContent,name:el.querySelector('.card-name').textContent})));
+ const colors={male:['rgb(39, 105, 185)','M'],female:['rgb(191, 62, 112)','F'],gelding:['rgb(19, 132, 116)','G'],unknown:['rgb(101, 113, 124)','?']};
+ for(const c of cards)assert(colors[c.sex]&&c.border===colors[c.sex][0]&&c.badge===colors[c.sex][0]&&c.marker===colors[c.sex][1]&&!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c.name),'Card identity style mismatch: '+JSON.stringify(c));
+}
 const text=(page,id)=>page.locator('#'+id).textContent();
 const card=(page,where,id)=>page.locator('['+(where==='hand'?'data-card':'data-node')+'='+JSON.stringify(id)+']');
 const nextMove=state=>{const p=id=>state.stage.people.find(p=>p.id===id);for(const id of state.hand)for(const a of state.placed){const rs=relations(p(id),p(a));if(rs.length)return {id,a,r:rs[0]};}throw Error('Unplayable');};
@@ -59,7 +67,8 @@ try{
       const style=s=>getComputedStyle(document.querySelector(s));
       return {field:style('.play-layout').backgroundColor,card:style('#nodes .table-card').backgroundColor,nameFont:style('#nodes .card-name').fontFamily,hand:style('#hand .hand-card').backgroundColor,hud:style('.stats').backgroundColor};
      });
-     assert(palette.field==='rgb(53, 83, 67)'&&palette.card==='rgb(240, 231, 210)'&&palette.hand===palette.card&&palette.nameFont.includes('Georgia')&&palette.hud==='rgb(25, 47, 38)','Heritage theme missing: '+JSON.stringify(palette));
+     assert(palette.field==='rgb(57, 120, 82)'&&palette.card==='rgb(255, 250, 240)'&&palette.hand===palette.card&&palette.nameFont.includes('Georgia')&&palette.hud==='rgb(32, 62, 48)','Heritage theme missing: '+JSON.stringify(palette));
+     await verifyCardColors(page);
      await card(page,'nodes',state.placed[0]).click();assert(await page.locator('.horse-profile').isVisible(),'Profile failed');await page.locator('.horse-profile').click();
      await checkPanPinch(page,cdp);
     }
@@ -78,6 +87,7 @@ try{
      }
     }
     assert(state.complete&&await text(page,'penalty-count')==='+0s','Completion or penalty failed');
+    await verifyCardColors(page);
     await page.locator('.result-hero').waitFor({timeout:6000});
     assert(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)),'Page overflow');
     assert(!errors.length,errors.join('; '));
